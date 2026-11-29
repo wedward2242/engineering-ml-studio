@@ -468,7 +468,7 @@ edit it before use.</li>
 <h3 id="stage-6-predict">Stage 6 · Predict and export</h3>
 <ol>
 <li>Upload a CSV of new input conditions, with the same input columns as the training data.</li>
-<li>Check the predictions and the <strong>applicability</strong> summary: rows outside the range the model was trained on are flagged, not silently trusted. The check looks at each input on its own: a row can have every value inside the training ranges and still be a combination of conditions the data never covered. The critical heat flux <em>unseen-laboratory</em> files in <code>examples/</code> show exactly this — they pass the range check, yet the errors are larger, very much so for one of them (Explore lesson 6, stage 4).</li>
+<li>Check the predictions and the <strong>applicability</strong> summary: rows outside the range the model was trained on are flagged, not silently trusted. The range check looks at each input on its own: a row can have every value inside the training ranges and still be a combination of conditions the data never covered. To test for that, switch on <em>Check predictions for new combinations of conditions</em> in stage 4 before training: rows further from every training row than 95% of validation rows are then flagged as new combinations. It works by keeping up to 2,000 training rows inside the model, so it is off by default — see the Privacy policy. The critical heat flux <em>unseen-laboratory</em> files in <code>examples/</code> show exactly this — they pass the range check, yet the errors are larger, very much so for one of them (Explore lesson 6, stage 4).</li>
 <li>Download the predicted values, optionally with the original inputs.</li>
 </ol>
 
@@ -512,7 +512,7 @@ application opens, with the option to restore or delete it.</p>
 <h3 id="user-controlled-downloads">Files you download</h3>
 <p>Files are written only when you ask. A <strong>project</strong> file keeps every row's values for the inputs and target you used, so treat it
 like the data. <strong>Model</strong> files and <strong>approved packages</strong> drop the per-row results, but k-nearest-neighbours and
-Gaussian-process models still contain training rows, models with calibrated intervals hold the sorted sizes of their validation errors, and an approved package holds three example input rows as self-tests. Any of these files
+Gaussian-process models still contain training rows, models with calibrated intervals hold the sorted sizes of their validation errors, and an approved package holds three example input rows as self-tests. If you switch on the <em>combination check</em> (stage 4), all of these files also contain its reference sample of up to 2,000 training rows (numeric input values). Any of these files
 can reveal feature names, value ranges, coefficients and approval notes.</p>
 <hr/><h2 id="limitations">9. Limitations</h2><ul>
 <li>GP uses a shared length scale rather than per-feature ARD.</li>

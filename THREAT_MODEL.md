@@ -16,6 +16,7 @@ GitHub Pages or another static host. There is one build; there is no server comp
 | Threat | Controls | Residual risk |
 |---|---|---|
 | User data sent to a third party | All processing in the browser; no upload endpoint; no third-party code; CSP limits scripts and connections to the same site (tested) | Browser extensions, a compromised computer or host, or modified copies of the app |
+| Training rows inside shared model files | The combination check, which stores up to 2,000 training rows in the model, is off by default; the stage 4 option, stage 6 summary and approved-package summary say that the files contain training rows | Users who switch it on and then share files share those rows |
 | User data left on a shared computer | Nothing persisted unless *Local recovery* is switched on; switching it off deletes the copy; copies left by 2026.11.0 are announced at start-up | Downloaded project files contain row values and must be handled as data (see `PRIVACY.md`) |
 | Compromised third-party library host | Libraries bundled in `vendor/`; no CDN | A malicious change committed to `vendor/` itself; versions are listed in `SBOM.cdx.json` |
 | Malicious or oversized CSV | File, row and column limits; duplicate-header rejection; bounded workloads | Large files within limits can still use a lot of memory |

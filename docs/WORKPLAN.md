@@ -65,7 +65,7 @@ Live at <https://weiwangstfc.github.io/engineering-ml-studio/>, deployed from `m
 | Tests run in Chromium only. | D4 |
 | No accessibility audit yet; narrow screens are best effort (the app is designed for desktop and laptop browsers). | D1, D2 |
 | The guided pages are English-only; new privacy and recovery strings are not translated. | D6, audit A12 |
-| The applicability check is per input; it cannot see new combinations of conditions. | §8 open item 4 |
+| New combinations of conditions are detected only if the user opts in to storing training rows (combination check). | §8 Decided, 2026-11-29 |
 | Conformal intervals have constant width and are calibrated on the validation rows that tuning also uses; GP intervals tend to be too narrow below about 100 training rows. | User guide, Appendix A |
 | Project templates, a worked end-to-end project, save/resume UX and data-quality follow-through. | C2–C5 |
 | `docs/` mixes living documents with point-in-time phase plans (now marked as historical). | F2 |
@@ -333,25 +333,17 @@ A single engineer, roughly one quarter. Adjust once A1 reveals the real pace.
 
 ### Still open
 
-4. **Joint-distance applicability check — evaluated 2026-11-29; privacy-preserving version rejected.** Project
-   mode's applicability check tests each input against its training range, so it cannot see new *combinations* of
-   conditions (the CHF unseen-laboratory rows pass it). Asked to proceed with a privacy-preserving option, we tested
-   summaries that store no training rows, on the CHF sample (1,750 training rows; rows flagged for Kim 2000 /
-   Lee 1966 / Peterlongo 1966, and false alarms on random test rows):
-   - exact nearest-neighbour distance (stores training rows): 94% / 87% / 48%, false alarms 4% — the reference;
-   - k-means centroids with at least 10 rows per group: 49–63% / 2–34% / 0–6%;
-   - the same with per-group scaling: 25–27% / 44–67% / 3–18%;
-   - Gaussian mixtures (means and covariances of groups of about 20 rows): 2–81% / 30–76% / 5–41%, swinging with
-     input scaling and calibration; on the 500-row examples components fell below 10 rows.
-   None is reliable, and a check that often misses gives false reassurance, so none was shipped; the documented
-   limitation stays (user guide, validation guide, applicability summary). **Remaining decision:** the only reliable
-   method needs a sample of training rows inside saved models and approved packages — a change to the privacy model
-   (perhaps opt-in, with a clear notice), or keep the limitation.
-
 3. **Sequencing** — accept ~14 weeks, or defer B3 and D4 to land at 13? See the note under §7.
 
 ### Decided
 
+- **2026-11-29 — Combination check: opt-in, with a clear notice.** Privacy-preserving summaries (centroids,
+  Gaussian mixtures) proved unreliable on the CHF data (detection 0–81%, swinging with scaling). Decision: an
+  optional stage 4 setting, off by default, keeps a reference sample of up to 2,000 training rows (numeric inputs)
+  inside the model; stage 6 flags rows further from every reference row than 95% of validation rows
+  (`new_combination`). Positive inputs are compared on a log scale. On CHF (1,500 training rows) it flags about
+  90% of Kim 2000, 45–65% of Lee 1966 and 30–35% of Peterlongo 1966, with 4–5% false alarms. The notice says the
+  sample is in every file that contains the model. Tests: `tests/combination.spec.js`.
 - **2026-11-29 — Independent audit accepted as the basis for corrective work.** Three independent reviews
   (scientific and ML correctness; software, security and release; documentation) found material problems.
   Work is organised as A privacy, security and trust; B statistical correctness; C CHF teaching and

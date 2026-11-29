@@ -325,7 +325,7 @@ own data. See "Preparing your own data" in the app's Learn page.
     familiar laboratories. Explore lesson 6, stage 4, compares random and laboratory-grouped cross-validation on the
     same rows; in Project mode use a source-grouped split (stage 4) with `source` as the group column.
   - *Unseen laboratories and extrapolation:* train on `chf_full.csv` or `chf_sample.csv` (leave `source` out of the
-    inputs), then predict an unseen-laboratory file in Project stage 6. Note that the applicability check reports the rows as within the training ranges, while the errors are larger, very much so for Kim 2000: inside the ranges is not inside the domain.
+    inputs), then predict an unseen-laboratory file in Project stage 6. Note that the range check reports the rows as within the training ranges, while the errors are larger, very much so for Kim 2000: inside the ranges is not inside the domain. Switch on the opt-in combination check in stage 4 before training and most Kim 2000 rows are flagged as new combinations.
   - Interaction effects: the effect of mass flux depends on quality.
 - **Not for design or safety analysis.** A model trained here is not a validated CHF correlation.
 - **Reproducible:** `python3 scripts/prepare_chf_datasets.py --source <summer-school datasets folder>` writes all five
