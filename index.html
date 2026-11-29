@@ -8,7 +8,7 @@
        provided no protection and logged a console error on every load. Clickjacking is
        handled by js/frame-guard.js below, which works without response headers (GitHub
        Pages cannot set them). See docs/DEVELOPMENT.md and THREAT_MODEL.md. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>Engineering ML Studio — browser-only machine learning for engineers</title>
   <!-- Must run before anything paints, and before any other script. -->
   <script src="./js/frame-guard.js?v=2026.11.0"></script>
@@ -92,7 +92,7 @@
             <ul>
               <li>you want to predict <strong>one number</strong> — a pressure drop, a strength, a temperature, an efficiency;</li>
               <li>your data is a <strong>table</strong>: one row per test, specimen or simulation run, one column per variable;</li>
-              <li>you have roughly <strong>30 to 50,000 rows</strong> (it is most responsive below about 10,000);</li>
+              <li>you have roughly <strong>30 to 25,000 rows</strong> (it is most responsive below about 10,000);</li>
               <li>the inputs you would use are <strong>known when you make a prediction</strong>.</li>
             </ul>
             <a href="#learn" data-mode="learn" data-scroll-to="learnPrepare">How to prepare your data →</a>
@@ -645,7 +645,7 @@ jupyter lab notebooks/pipe_pressure_drop.ipynb</code></pre>
           <input id="csvFile" type="file" accept=".csv,text/csv" hidden>
           <div class="drop-icon">CSV</div>
           <strong>Drop a CSV here or choose a file</strong>
-          <span>Recommended: up to 50,000 rows and 50 original columns</span>
+          <span>Recommended: up to 25,000 rows and 50 original columns</span>
           <button id="chooseCsvBtn" class="button primary" type="button">Choose CSV</button>
         </div>
         <p class="fine-print upload-help training-only">First time with your own data?
@@ -657,7 +657,7 @@ jupyter lab notebooks/pipe_pressure_drop.ipynb</code></pre>
             <h3 id="startContinueHeading">Continue earlier work</h3>
             <div class="start-option">
               <label class="file-button button secondary">Open project<input id="projectFile" type="file" accept=".mlproject,.json,application/json" hidden></label>
-              <p><span class="start-file-type">.mlproject</span> Restores the experiments, settings and approval records you saved with <em>Save project</em>. The CSV is not stored in the file, so load it again to retrain.</p>
+              <p><span class="start-file-type">.mlproject</span> Restores the experiments, settings and approval records you saved with <em>Save project</em>. It is not a copy of your CSV — load that again to retrain — but it does keep each row's values for the inputs and target you used, so treat it like the data.</p>
             </div>
             <div class="start-option">
               <label class="file-button button secondary">Load fitted model<input id="modelFile" type="file" accept=".mlmodel,.json,application/json" hidden></label>
@@ -668,7 +668,7 @@ jupyter lab notebooks/pipe_pressure_drop.ipynb</code></pre>
             <h3 id="startOperatorHeading">For operators using an approved model</h3>
             <div class="start-option">
               <label id="approvedPackageLabel" class="file-button button secondary">Load approved prediction package<input id="approvedPackageFile" type="file" accept=".mlpredict,.json,application/json" hidden></label>
-              <p><span class="start-file-type">.mlpredict</span> A model that has been reviewed and approved for routine use. Its integrity, approval status and review date are checked before it can predict.</p>
+              <p><span class="start-file-type">.mlpredict</span> A model that has been reviewed and approved for routine use. Its checksum (against accidental damage), approval status and review date are checked before it can predict.</p>
             </div>
             <div class="start-option">
               <button id="predictionOnlyModeBtn" class="button secondary" type="button">Prediction-only mode</button>
@@ -676,10 +676,7 @@ jupyter lab notebooks/pipe_pressure_drop.ipynb</code></pre>
             </div>
           </section>
         </div>
-        <div class="action-row compact wrap">
-          <label class="toggle-inline training-only"><input id="forceOfflineMode" type="checkbox"> Use offline mode — local libraries only</label>
-        </div>
-        <p class="fine-print training-only">Offline mode reloads the app without attempting any CDN request. In either mode, CSV data is never sent to a CDN.</p>
+        <p class="fine-print training-only">Your file is read in this browser and is never uploaded. The app loads no code from other sites.</p>
         <div id="datasetSummary" class="summary-grid hidden"></div>
         <div id="fileCheck" class="file-check training-only" hidden aria-live="polite"></div>
         <div id="previewWrap" class="table-wrap hidden"><table id="previewTable"></table></div>
@@ -1113,7 +1110,7 @@ jupyter lab notebooks/pipe_pressure_drop.ipynb</code></pre>
               <button id="downloadProjectBtn" class="button secondary" type="button">Save project</button>
               <button id="downloadAllPlotsBtn" class="button secondary" type="button">Download all plots</button>
             </div>
-            <p class="fine-print"><strong>The project file does not contain the original CSV.</strong> It contains configuration, fitted model, predictions and diagnostic results.</p>
+            <p class="fine-print"><strong>The project file contains your data in another form.</strong> It is not a copy of your CSV, but besides the configuration and fitted models it keeps, for every row, the values of the inputs and target you used, with predictions and residuals. Store and share it as you would the data.</p>
           
           </div>
         </details>
@@ -1152,7 +1149,7 @@ jupyter lab notebooks/pipe_pressure_drop.ipynb</code></pre>
 
         <section id="approvalWorkspace" class="subpanel approval-workspace" aria-live="polite">
           <div class="panel-heading compact-heading">
-            <div><h3>Approval and operational release</h3><p class="fine-print">Record a human decision, document intended and prohibited uses, define the operational input schema, and export an integrity-checked prediction package.</p></div>
+            <div><h3>Approval and operational release</h3><p class="fine-print">Record a human decision, document intended and prohibited uses, define the operational input schema, and export a prediction package.</p></div>
           </div>
           <div id="approvalCandidatePanel" class="approval-candidate-panel">
             <h4>Model selected for approval</h4>
@@ -1335,7 +1332,8 @@ jupyter lab notebooks/pipe_pressure_drop.ipynb</code></pre>
   <dialog id="privacyDialog">
     <h2>Privacy and network behaviour</h2>
     <p>CSV data, preprocessing, training, diagnostics and predictions run in this browser. The app has no analytics, cloud-storage or data-upload endpoint.</p>
-    <p>The Full Studio hybrid edition may request pinned public JavaScript libraries at startup. Strict-offline and prediction-only editions use bundled local libraries only. CSV data are never sent to a CDN.</p>
+    <p>Every library the app uses is bundled with it, so it makes no request to any other site. Once the page has loaded it keeps working offline.</p>
+    <p>Nothing is kept in this browser after you close the page unless you switch on <strong>Local recovery</strong> (footer), which saves your current project, including fitted models that can contain training rows.</p>
     <p>Downloaded projects, models and prediction files may contain sensitive derived information. Store and share them appropriately.</p>
     <form method="dialog"><button class="button primary">Close</button></form>
   </dialog>
@@ -1345,7 +1343,7 @@ jupyter lab notebooks/pipe_pressure_drop.ipynb</code></pre>
     <div id="integrityDialogContent" class="system-dialog-content">
       <section class="subpanel compact-governance-panel">
         <h3>Build and runtime integrity</h3>
-        <div id="integritySummary" class="integrity-summary">Checking the application edition and dependency sources…</div>
+        <div id="integritySummary" class="integrity-summary">Checking where the application’s libraries were loaded from…</div>
         <div class="action-row wrap"><button id="downloadRuntimeManifestBtn" class="button secondary" type="button">Download runtime manifest</button></div>
       </section>
     </div>
@@ -1356,9 +1354,10 @@ jupyter lab notebooks/pipe_pressure_drop.ipynb</code></pre>
     <div id="recoveryDialogContent" class="system-dialog-content">
       <section id="recoveryPanel" class="subpanel compact-governance-panel">
         <h3>Local recovery</h3>
-        <div id="recoverySummary" class="recovery-summary">No recovery snapshot was found.</div>
+        <label class="toggle-inline"><input id="recoveryEnabled" type="checkbox"> Keep a recovery copy of my work in this browser</label>
+        <p class="fine-print">Off unless you switch it on. When on, the current project is saved in this browser's storage after each training run, so you can restore it after closing the page. It includes fitted models, and some (k-nearest neighbours, Gaussian process) contain training rows. Anyone using this browser profile can restore it, so leave it off on shared computers. Switching it off deletes the saved copy.</p>
+        <div id="recoverySummary" class="recovery-summary">Local recovery is off.</div>
         <div class="action-row wrap"><button id="restoreRecoveryBtn" class="button secondary" type="button" disabled>Restore snapshot</button><button id="discardRecoveryBtn" class="button secondary" type="button" disabled>Discard snapshot</button></div>
-        <p class="fine-print">Recovery snapshots exclude the original training CSV. They may contain fitted models and derived results.</p>
       </section>
     </div>
     <form method="dialog"><button class="button primary">Close</button></form>

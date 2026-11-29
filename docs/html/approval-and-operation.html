@@ -169,7 +169,7 @@
     .display.math{display: block; text-align: center; margin: 0.5rem auto;}
   
 
-    /* Engineering ML Studio v1.0.11 standalone documentation layout fix.
+    /* Engineering ML Studio standalone documentation layout fix.
        Pandoc's default max-width was too narrow when guides opened from the sidebar. */
     body {
       max-width: none !important;
@@ -261,11 +261,10 @@ provenance</a></li>
 retirement</a></li>
 <li><a href="#security-limitations" id="toc-security-limitations">10.
 Security limitations</a></li>
-<li><a href="#v1.0-deployment-and-governance" id="toc-v1.0-deployment-and-governance">v1.0 deployment and
-governance</a></li>
+<li><a href="#security-and-governance-limits" id="toc-security-and-governance-limits">Security and governance limits</a></li>
 </ul></li>
 </ul>
-</nav></aside><main class="doc-main" id="main-content"><h1 id="approval-and-operation-guide">Approval and Operation Guide</h1><p><strong>Application:</strong> Engineering ML Studio v1.0.11</p><h2 id="purpose">Purpose</h2><p>v1.0.11 separates model development from routine prediction. A
+</nav></aside><main class="doc-main" id="main-content"><h1 id="approval-and-operation-guide">Approval and Operation Guide</h1><p><strong>Application:</strong> Engineering ML Studio <span data-doc-version>2026.11.0</span></p><h2 id="purpose">Purpose</h2><p>The application separates model development from routine prediction. A
 technical user trains and validates a model, a responsible reviewer
 records an approval decision, and an operator loads an approved package
 in prediction-only mode.</p><p>This is a governance aid. It does not replace an organization’s
@@ -346,8 +345,8 @@ after the model is operationally eligible.</p><p>The package contains:</p><ul>
 <li>Validation/evaluation summaries</li>
 <li>Operational input schema</li>
 <li>Up to three embedded self-test input/output vectors</li>
-<li>SHA-256 integrity metadata</li>
-</ul><p>The original training CSV is not included.</p><h2 id="prediction-only-mode">7. Prediction-only mode</h2><p>On an operator computer:</p><ol type="1">
+<li>SHA-256 checksum (detects accidental damage only)</li>
+</ul><p>Per-row results are removed, but the self-test vectors hold up to three example input rows, and k-nearest-neighbours and Gaussian-process models contain training rows.</p><h2 id="prediction-only-mode">7. Prediction-only mode</h2><p>On an operator computer:</p><ol type="1">
 <li>Start the application.</li>
 <li>Choose <strong>Prediction-only mode</strong>.</li>
 <li>Load the <code>.mlpredict.json</code> package.</li>
@@ -355,13 +354,12 @@ after the model is operationally eligible.</p><p>The package contains:</p><ul>
 <li>Upload a compatible prediction CSV.</li>
 <li>Review applicability warnings.</li>
 <li>Download predicted values.</li>
-</ol><p>The app verifies integrity, approval status, review date and
-self-tests before enabling operational use.</p><h2 id="prediction-output-provenance">8. Prediction output
+</ol><p>The app checks the checksum (accidental damage), the organisational signature where the deployment requires one, approval status, review date and self-tests before enabling operational use.</p><h2 id="prediction-output-provenance">8. Prediction output
 provenance</h2><p>Downloaded prediction CSV files include:</p><ul>
 <li><code>package_id</code></li>
 <li><code>approval_status</code></li>
 <li><code>review_date</code></li>
-<li><code>integrity_verified</code></li>
+<li><code>checksum_matched</code></li><li><code>signature_verified</code></li>
 <li>Applicability status and reasons</li>
 <li>Prediction and interval fields</li>
 </ul><p>Keep these columns with operational records.</p><h2 id="package-review-and-retirement">9. Package review and
@@ -371,18 +369,6 @@ retirement</h2><p>Before the review date:</p><ul>
 <li>Reassess group performance and interval coverage.</li>
 <li>Retrain or revalidate when the data-generating process changes.</li>
 <li>Issue a new package after approval.</li>
-</ul><p>Do not edit an approved JSON package manually. Any edit causes
-integrity verification to fail.</p><h2 id="security-limitations">10. Security limitations</h2><p>SHA-256 confirms that the package has not changed since export. It is
-not a digital signature and does not prove the identity of the approver.
-Store packages in an access-controlled location and use organizational
-signing or document-management controls when required.</p><hr/><h2 id="v1.0-deployment-and-governance">v1.0 deployment and
-governance</h2><p>v1.0 preserves the documented modelling behaviour and adds separate
-deployment editions, versioned governance lifecycle records, monitoring
-and revalidation, model-change assessments, local recovery, stricter
-import/export validation, and optional verification of organizational
-signatures against deployment-pinned public keys. See the package-root
-<code>DEPLOYMENT_GUIDE.md</code>, <code>GOVERNANCE_GUIDE.md</code>,
-<code>MONITORING_GUIDE.md</code>, <code>SECURITY.md</code>, and
-<code>MIGRATION_GUIDE.md</code>.</p></main></div></div></div>
+</ul><p>Do not edit an approved JSON package manually. An edit made without recomputing the checksum is detected. A deliberate edit with a recomputed checksum is not detected, unless the deployment requires signatures.</p><h2 id="security-limitations">10. Security limitations</h2><p>The SHA-256 checksum is stored inside the package, so it detects accidental damage but not deliberate edits: anyone who changes the file can recompute it. It is not a signature and does not show who issued the package or approved the model. Where a deployment configures trusted signing keys, the app requires every package to carry a valid signature from one of them, and rejects unsigned, signature-stripped or edited packages. Otherwise, store packages in an access-controlled location or a document-management system.</p><hr/><h2 id="security-and-governance-limits">Security and governance limits</h2><p>Approval records, lifecycle states, monitoring and revalidation record human decisions. Names and roles are stored as typed and are not verified identities, and nothing in the application validates the tool or the model. See <a href="./security-and-privacy.html#approved-prediction-packages-what-is-and-is-not-proved">Security and privacy</a> for what the package checksum and signatures do and do not prove.</p></main></div></div></div>
 </body>
 </html>

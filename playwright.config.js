@@ -21,8 +21,8 @@ module.exports = defineConfig({
   use: {
     baseURL: BASE_URL,
     trace: 'on-first-retry',
-    // Force bundled libraries (no CDN) so tests are deterministic and offline.
-    // Individual tests navigate to '/?localOnly=1'.
+    // The app always uses its bundled libraries. Most tests still navigate to '/?localOnly=1', which is
+    // accepted and changes nothing; tests/trust.spec.js uses the default address.
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },

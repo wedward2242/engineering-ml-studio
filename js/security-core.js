@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION = '1.0.11';
+  const VERSION = (global.LRS_BUILD_CONFIG && global.LRS_BUILD_CONFIG.applicationVersion) || 'unknown';
   const LIMITS = Object.freeze({
     csvBytes: 50 * 1024 * 1024,
     csvRows: 200000,
@@ -119,7 +119,7 @@
     return {
       applicationVersion: VERSION,
       edition: config.edition || 'full-studio',
-      networkPolicy: config.networkPolicy || status.modeRequested || 'hybrid',
+      networkPolicy: config.networkPolicy || status.modeRequested || 'local-only',
       libraries,
       undeclaredRemoteLibraries: remote,
       offlineClean: remote.length === 0

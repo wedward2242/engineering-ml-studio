@@ -1,6 +1,7 @@
 'use strict';
 self.window = self;
-importScripts('./platform-core.js');
+// Carry the page's ?v= on, so a new release never runs with a cached old copy.
+importScripts(`./build-config.js${self.location.search}`, `./platform-core.js${self.location.search}`);
 
 const cancelled = new Set();
 

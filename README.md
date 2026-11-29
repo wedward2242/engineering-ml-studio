@@ -30,9 +30,9 @@ the in-app *Learn → Beyond this tool* page suggests what to use instead.
 
 ## Your data stays on your computer
 
-All calculations run in your browser. There is no server, no account, no analytics and no upload. Add
-`?localOnly=1` to the address to run without contacting any other site — useful in classrooms with
-unreliable internet.
+All calculations run in your browser. There is no server, no account, no analytics and no upload, and
+the app loads no code from other sites, so once open it works offline. Nothing is kept in your browser
+after you close the page unless you switch on *Local recovery*. Details: [`PRIVACY.md`](PRIVACY.md).
 
 ## Getting started
 
@@ -41,7 +41,7 @@ a static site, so serve it over HTTP from the repository root:
 
 ```bash
 python3 -m http.server 8000
-# then open http://127.0.0.1:8000/?localOnly=1
+# then open http://127.0.0.1:8000/
 ```
 
 The **Help** button in the app opens the [user guide](docs/html/user-guide.html) at the right place, and

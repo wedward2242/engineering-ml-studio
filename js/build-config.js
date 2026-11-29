@@ -6,8 +6,9 @@ window.LRS_BUILD_CONFIG = Object.freeze({
   engineVersion:'1.0.11',
   buildId:'2026.11.0',
   edition:'full-studio',
-  networkPolicy:'hybrid-with-local-fallback',
+  // Every library is bundled; the app loads no code from other sites (WORKPLAN §8, 2026-11-29).
+  networkPolicy:'local-only',
   forcePredictionOnly:false,
-  forceLocalOnly:false,
+  forceLocalOnly:true,
   trustedSigningKeys:Object.freeze({})
 });

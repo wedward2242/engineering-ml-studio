@@ -13,13 +13,13 @@
     monitoringRows:[], monitoringHeaders:[], monitoringFileName:'', monitoringRecord:null, revalidationResult:null, modelChangeAssessment:null, approvalCandidateExperimentId:null
   };
   const ids = [
-    'runtimeMode','privacyInfoBtn','privacyDialog','systemIntegrityBtn','systemRecoveryBtn','integrityDialog','recoveryDialog','dataQualityHelpBtn','dataQualityHelpDialog','alertRegion','dropZone','csvFile','chooseCsvBtn','projectFile','modelFile','approvedPackageFile','predictionOnlyModeBtn','forceOfflineMode',
+    'runtimeMode','privacyInfoBtn','privacyDialog','systemIntegrityBtn','systemRecoveryBtn','integrityDialog','recoveryDialog','dataQualityHelpBtn','dataQualityHelpDialog','alertRegion','dropZone','csvFile','chooseCsvBtn','projectFile','modelFile','approvedPackageFile','predictionOnlyModeBtn',
     'datasetSummary','previewWrap','previewTable','dataQualitySummary','dataQualityTable','targetColumn','targetTransform','targetTransformHelp','featureSearch','autoFeaturesBtn','selectAllFeatures','clearFeatures','featureCount','featureList',
     'numericMissing','numericScaling','categoricalMissing','categoricalEncoding','maxCategories','dropFirstCategory','preprocessEstimate',
     'tuningMode','searchTrialsLabel','searchTrials','modelParams','searchSummary','splitStrategy','randomSeed','enableCV','foldsLabel','cvFolds','splitControls','enableUncertainty','intervalLevel','bootstrapSamplesLabel','bootstrapSamples','splitPreview','previewSplitBtn','trainBtn','toggleComparisonToolsBtn','comparisonToolPanel','trainComparisonBtn','comparisonBatchStatus','comparisonQueue','cancelBtn','trainingStatus','progressWrap','progressBar',
     'diagnosticDataset','diagnosticFeature','diagnosticSource','showDiagnosticUncertainty','experimentSummary','validationWorkspace','criterionMaxRmse','criterionMinR2','criterionMinCoverage','criterionMaxCoverage','criterionMaxGroupRmse','validationGroup','criterionNoCritical','evaluateValidationBtn','evaluateAllValidationBtn','downloadValidationBtn','acceptanceSummary','acceptanceTable','groupPerformanceTable','approvalWorkspace','approvalCandidateExperiment','approvalCandidateSummary','openApprovalCandidateBtn','approvalModelName','approvalDeveloper','approvalOwner','approvalReviewer','approvalApprover','approvalReviewerRole','approvalStatus','approvalDecisionDate','approvalReviewDate','approvalIntendedUse','approvalProhibitedUses','approvalLimitations','approvalConditions','approvalNotes','approvalSchemaTable','recordApprovalBtn','downloadValidationReportBtn','downloadGovernanceJsonBtn','downloadApprovalRecordBtn','downloadApprovalHistoryBtn','downloadApprovedPackageBtn','reportIncludeActualPredicted','reportIncludeActualFeature','reportIncludeResidualPredicted','reportIncludeResidualHistogram','reportIncludeQQ','reportIncludeComparison','approvalOperationalSummary','approvalHistoryTable','comparisonWorkspace','comparisonNotice','comparisonDifferencePanel','comparisonTable','comparisonSort','comparisonMetric','comparisonChartScope','comparisonComparableOnly','downloadComparisonBtn','clearComparisonBtn','metricsTable','metricsTableWrap','cvSummary','downloadModelBtn','downloadPredictionsBtn','downloadMetricsBtn','downloadExperimentBtn','downloadProjectBtn','downloadAllPlotsBtn',
     'predictionFile','predictionFeature','predictionSource','showMeasuredTarget','predictionMeasuredTarget','downloadUnknownPredictionsBtn','includeFeaturesInPredictionExport','predictionSummary','predictionApplicabilitySummary','operationModeBadge','approvedPackageSummary',
-    'integritySummary','downloadRuntimeManifestBtn','recoveryPanel','recoverySummary','restoreRecoveryBtn','discardRecoveryBtn',
+    'integritySummary','downloadRuntimeManifestBtn','recoveryPanel','recoverySummary','restoreRecoveryBtn','discardRecoveryBtn','recoveryEnabled',
     'monitoringFile','monitoringMapping','monitorMeasuredColumn','monitorPredictedColumn','monitorLowerColumn','monitorUpperColumn','monitorGroupColumn','monitorDateColumn','monitorApplicabilityColumn','analyseMonitoringBtn','monitoringSummary','monitoringGroupTable','downloadMonitoringBtn','monitorMaxRmse','monitorMaxBias','monitorMinCoverage','monitorMaxOutsideRate','monitorReviewDate','evaluateRevalidationBtn','revalidationSummary','revalidationTable','changeReferenceExperiment','compareModelChangeBtn','downloadModelChangeBtn','modelChangeSummary'
   ];
   const els = {};
@@ -27,8 +27,8 @@
   function init() {
     ids.forEach(id => { els[id] = $(id); });
     state.jobManager = new global.LRSPlatform.JobManager();
-    state.workerClient = global.LRSWorkerClient.create('./js/lrs-worker.js');
-    bindEvents(); setupSystemDrawers(); applyAppMode(); updateRuntimeMode(); renderIntegritySummary(); renderRecoveryPanel(); renderModelParams(); renderSplitControls(); updateTransformHelp();
+    state.workerClient = global.LRSWorkerClient.create(`./js/lrs-worker.js?v=${encodeURIComponent(APP_VERSION)}`);
+    bindEvents(); setupSystemDrawers(); applyAppMode(); updateRuntimeMode(); renderIntegritySummary(); renderRecoveryPanel(); noticeEarlierRecoveryCopy(); renderModelParams(); renderSplitControls(); updateTransformHelp();
     global.addEventListener('lrs-language-change', () => {
       if (state.rows.length) { renderDataset(); updateFeatureCount(); }
       updateTransformHelp(); updateSearchSummary();
@@ -65,11 +65,6 @@
     els.modelFile.addEventListener('change', () => { if (els.modelFile.files[0]) loadModelFile(els.modelFile.files[0]); });
     els.approvedPackageFile.addEventListener('change', () => { if (els.approvedPackageFile.files[0]) loadApprovedPackageFile(els.approvedPackageFile.files[0]); });
     if (els.predictionOnlyModeBtn) els.predictionOnlyModeBtn.addEventListener('click', toggleAppMode);
-    if (els.forceOfflineMode) els.forceOfflineMode.addEventListener('change', () => {
-      const url = new URL(location.href);
-      if (els.forceOfflineMode.checked) url.searchParams.set('localOnly','1'); else url.searchParams.delete('localOnly');
-      location.href = url.toString();
-    });
     els.targetColumn.addEventListener('change', () => {
       state.target = els.targetColumn.value; state.selectedFeatures.delete(state.target); renderFeatureList(); estimatePreprocessing(); renderDataQuality(); unlockWorkflow(); updateTargetTransformHint();
     });
@@ -132,6 +127,12 @@
     els.downloadRuntimeManifestBtn.addEventListener('click', downloadRuntimeManifest);
     els.restoreRecoveryBtn.addEventListener('click', restoreRecoverySnapshot);
     els.discardRecoveryBtn.addEventListener('click', discardRecoverySnapshot);
+    if (els.recoveryEnabled) els.recoveryEnabled.addEventListener('change', () => {
+      const on = global.LRSRecovery.setEnabled(els.recoveryEnabled.checked);
+      if (on) saveRecoverySnapshot();
+      renderRecoveryPanel();
+      alertUser(on ? 'Local recovery is on: your project is saved in this browser after each training run.' : 'Local recovery is off, and the saved copy was deleted.', 'success');
+    });
     els.monitoringFile.addEventListener('change', () => { if (els.monitoringFile.files[0]) loadMonitoringFile(els.monitoringFile.files[0]); });
     els.analyseMonitoringBtn.addEventListener('click', analyseMonitoringData);
     els.evaluateRevalidationBtn.addEventListener('click', evaluateRevalidationRules);
@@ -161,9 +162,9 @@
 
   function updateRuntimeMode() {
     const status = global.__dependencyStatus || { modeRequested:'unknown', libraries:{} };
-    const localOnly = status.modeRequested === 'local-only'; if (els.forceOfflineMode) { els.forceOfflineMode.checked = localOnly; els.forceOfflineMode.disabled = Boolean(global.LRS_BUILD_CONFIG && global.LRS_BUILD_CONFIG.forceLocalOnly); }
+    const localOnly = status.modeRequested === 'local-only';
     const sources = Object.entries(status.libraries).map(([name, value]) => `${name}: ${value.source}`).join(' · ');
-    els.runtimeMode.textContent = localOnly ? `Offline mode · ${sources || 'local libraries'}` : `Hybrid mode · ${sources || 'checking libraries'}`;
+    els.runtimeMode.textContent = `Offline mode · ${sources || 'local libraries'}`;
     els.runtimeMode.className = `status-pill ${localOnly ? 'status-local' : 'status-hybrid'}`;
   }
 
@@ -535,7 +536,7 @@
       restoreArtifactSettings(verification.artifact,state.rows.length>0); populateDiagnosticControls(); unlockPanel('step-predict');
       const url=new URL(location.href);url.searchParams.set('mode','predict');history.replaceState(null,'',url.toString());applyAppMode('prediction');
       renderApprovedPackageSummary(); $('step-predict').scrollIntoView({behavior:'smooth'});
-      alertUser(`Approved package loaded and verified. ${verification.testVectorResults.passedCount}/${verification.testVectorResults.total} embedded self-tests passed.`,'success');
+      alertUser(`Approved package loaded and checked. ${verification.testVectorResults.passedCount}/${verification.testVectorResults.total} embedded self-tests passed.`,'success');
     } catch(error){alertUser(error.message,'error');}
     finally{els.approvedPackageFile.value='';}
   }
@@ -550,8 +551,11 @@
     const approval=state.packageVerification.approval;
     const tests=state.packageVerification.testVectorResults;
     const signature=state.packageVerification.signatureVerification||{present:false,verified:false,status:'not-present'};
+    // Inherited defect fixed 2026-11-29: lifecycleStatus was never defined, so loading ANY approved
+    // package through the interface failed with "lifecycleStatus is not defined".
+    const lifecycleStatus=global.LRSGovernance?global.LRSGovernance.lifecycleStatus(approval):approval.status;
     els.approvedPackageSummary.className='approved-package-summary approved';
-    els.approvedPackageSummary.innerHTML=`<span class="approval-status-badge ${escapeAttr(lifecycleStatus)}">${escapeHtml(lifecycleStatus)}</span><strong>${escapeHtml(approval.modelName||'Approved model')}</strong><span>Reviewer: ${escapeHtml(approval.reviewer||'—')} · Review date: ${escapeHtml(approval.reviewDate||'—')}</span><span>Integrity: SHA-256 verified · Organizational signature: ${signature.verified?'verified':signature.present?'invalid':'not present'} · Self-tests: ${formatNumber(tests.passedCount)}/${formatNumber(tests.total)} passed</span><span><strong>Intended use:</strong> ${escapeHtml(approval.intendedUse||'—')}</span>${approval.conditions?`<span><strong>Conditions:</strong> ${escapeHtml(approval.conditions)}</span>`:''}<code data-i18n-skip="true">${escapeHtml(state.approvedPackage.packageId)}</code>`;
+    els.approvedPackageSummary.innerHTML=`<span class="approval-status-badge ${escapeAttr(lifecycleStatus)}">${escapeHtml(lifecycleStatus)}</span><strong>${escapeHtml(approval.modelName||'Approved model')}</strong><span>Reviewer: ${escapeHtml(approval.reviewer||'—')} · Review date: ${escapeHtml(approval.reviewDate||'—')}</span><span>Checksum: matches (detects accidental damage, not deliberate edits) · Signature: ${signature.verified?`verified with trusted key ${escapeHtml(signature.keyId||'')}`:signature.present?'invalid':'not signed, so who issued this package is not verified'} · Self-tests: ${formatNumber(tests.passedCount)}/${formatNumber(tests.total)} passed</span><span><strong>Intended use:</strong> ${escapeHtml(approval.intendedUse||'—')}</span>${approval.conditions?`<span><strong>Conditions:</strong> ${escapeHtml(approval.conditions)}</span>`:''}<code data-i18n-skip="true">${escapeHtml(state.approvedPackage.packageId)}</code>`;
   }
 
   function downloadValidationSummary() {
@@ -579,7 +583,7 @@
     };
     const statusClass=report.offlineClean?'good':report.networkPolicy==='strict-offline'?'bad':'warning';
     const libraryText=report.libraries.length?report.libraries.map(item=>`${item.name}: ${item.source}${item.version?` (${item.version})`:''}`).join(' · '):'No library status was reported.';
-    els.integritySummary.innerHTML=`<span class="integrity-status ${statusClass}">${report.offlineClean?'No remote library loaded':'Hybrid startup used'}</span><div class="integrity-line"><span>Edition</span><strong>${escapeHtml(report.edition)}</strong></div><div class="integrity-line"><span>Network policy</span><strong>${escapeHtml(report.networkPolicy)}</strong></div><div class="integrity-line"><span>Application</span><strong>v${escapeHtml(APP_VERSION)} · ${escapeHtml((global.LRS_BUILD_CONFIG&&global.LRS_BUILD_CONFIG.buildId)||'governance-release')}</strong></div><div class="integrity-line"><span>Dependencies</span><strong>${escapeHtml(libraryText)}</strong></div>`;
+    els.integritySummary.innerHTML=`<span class="integrity-status ${statusClass}">${report.offlineClean?'No remote library loaded':'A remote library was loaded'}</span><div class="integrity-line"><span>Edition</span><strong>${escapeHtml(report.edition)}</strong></div><div class="integrity-line"><span>Network policy</span><strong>${escapeHtml(report.networkPolicy)}</strong></div><div class="integrity-line"><span>Application</span><strong>v${escapeHtml(APP_VERSION)} · ${escapeHtml((global.LRS_BUILD_CONFIG&&global.LRS_BUILD_CONFIG.buildId)||'governance-release')}</strong></div><div class="integrity-line"><span>Dependencies</span><strong>${escapeHtml(libraryText)}</strong></div>`;
   }
 
   function downloadRuntimeManifest(){
@@ -590,11 +594,11 @@
   function recoveryProjectSnapshot(){
     if(!state.artifact)return null;
     const artifacts=experimentArtifacts();
-    return {artifactType:'local-regression-project',schemaVersion:global.LRSPlatform.schemas.project,appVersion:APP_VERSION,savedAt:new Date().toISOString(),notice:'Browser-local recovery snapshot. The original CSV is not included.',originalCsvIncluded:false,activeExperimentId:state.artifact.experimentId,preferredExperimentId:state.preferredExperimentId,approvalCandidateExperimentId:state.approvalCandidateExperimentId,experiments:state.experiments.length?state.experiments:[state.artifact.experimentRecord],artifacts:artifacts.length?artifacts:[state.artifact],artifact:state.artifact,monitoringRecords:artifacts.flatMap(item=>item.monitoring&&Array.isArray(item.monitoring.records)?item.monitoring.records:[])};
+    return {artifactType:'local-regression-project',schemaVersion:global.LRSPlatform.schemas.project,appVersion:APP_VERSION,savedAt:new Date().toISOString(),notice:'Browser-local recovery snapshot. Not a copy of the CSV file, but per-row results contain the values of the selected inputs and target.',originalCsvIncluded:false,activeExperimentId:state.artifact.experimentId,preferredExperimentId:state.preferredExperimentId,approvalCandidateExperimentId:state.approvalCandidateExperimentId,experiments:state.experiments.length?state.experiments:[state.artifact.experimentRecord],artifacts:artifacts.length?artifacts:[state.artifact],artifact:state.artifact,monitoringRecords:artifacts.flatMap(item=>item.monitoring&&Array.isArray(item.monitoring.records)?item.monitoring.records:[])};
   }
 
   function saveRecoverySnapshot(){
-    if(!global.LRSRecovery||!state.artifact)return;
+    if(!global.LRSRecovery||!state.artifact||!global.LRSRecovery.enabled())return;
     const project=recoveryProjectSnapshot();
     if(!project)return;
     try{global.LRSRecovery.save({project});renderRecoveryPanel();}catch(_){/* Recovery must never interrupt modelling. */}
@@ -604,7 +608,9 @@
     if(!els.recoverySummary||!global.LRSRecovery)return;
     const meta=global.LRSRecovery.metadata();
     els.restoreRecoveryBtn.disabled=!meta;els.discardRecoveryBtn.disabled=!meta;
-    els.recoverySummary.innerHTML=meta?`<strong>Recovery snapshot available</strong><span>Saved ${escapeHtml(formatCreated(meta.savedAt))} · ${formatNumber(meta.artifactCount)} fitted artifact(s) · original CSV excluded</span>`:'<strong>No recovery snapshot was found.</strong><span>A snapshot is saved after successful training, approval, monitoring, or project restoration.</span>';
+    const on=global.LRSRecovery.enabled();
+    if(els.recoveryEnabled)els.recoveryEnabled.checked=on;
+    els.recoverySummary.innerHTML=meta?`<strong>Recovery snapshot available</strong><span>Saved ${escapeHtml(formatCreated(meta.savedAt))} · ${formatNumber(meta.artifactCount)} fitted model(s), which may contain training rows</span>`:(on?'<strong>No recovery snapshot yet.</strong><span>One is saved after each successful training run, approval, monitoring check or project restoration.</span>':'<strong>Local recovery is off.</strong><span>Nothing from your project is kept in this browser.</span>');
   }
 
   function restoreProjectState(projectInput, sourceLabel){
@@ -621,12 +627,28 @@
     return project;
   }
 
+  // Release 2026.11.0 saved a recovery copy automatically. With recovery now opt-in, such a copy
+  // would otherwise sit unnoticed in the browser, so say once per visit that it exists and how to
+  // restore or delete it. It is not deleted silently: it may hold work the user wants back.
+  function noticeEarlierRecoveryCopy(){
+    const home=document.getElementById('view-home');
+    if(!global.LRSRecovery||global.LRSRecovery.enabled()||!global.LRSRecovery.metadata()||!home)return;
+    const div=document.createElement('div');div.className='alert warning';div.id='earlierRecoveryNotice';
+    const text=document.createElement('span');
+    text.textContent='This browser holds a recovery copy of a project, saved automatically by an earlier version of this app. It may contain training rows. ';
+    const open=document.createElement('button');open.type='button';open.className='text-button';open.textContent='Restore or delete it';
+    open.addEventListener('click',()=>{div.remove();if(els.recoveryDialog)els.recoveryDialog.showModal();});
+    div.setAttribute('role','status');
+    // Shown above every view (Home, Explore, Learn, Project, About), not only inside Project.
+    div.append(text,open);home.parentNode.insertBefore(div,home);
+  }
+
   function restoreRecoverySnapshot(){
     try{const envelope=global.LRSRecovery.load();if(!envelope||!envelope.snapshot||!envelope.snapshot.project)throw new Error('No valid recovery snapshot is available.');restoreProjectState(envelope.snapshot.project,'Recovery snapshot');}
     catch(error){alertUser(error.message,'error');}
   }
 
-  function discardRecoverySnapshot(){global.LRSRecovery.clear();renderRecoveryPanel();alertUser('Recovery snapshot discarded.','success');}
+  function discardRecoverySnapshot(){global.LRSRecovery.clear();const notice=document.getElementById("earlierRecoveryNotice");if(notice)notice.remove();renderRecoveryPanel();alertUser('Recovery snapshot discarded.','success');}
 
   function populateMonitoringSelect(select,headers,blank,selected){
     if(!select)return;select.innerHTML=`${blank!=null?`<option value="">${escapeHtml(blank)}</option>`:''}${headers.map(name=>`<option data-i18n-skip="true" value="${escapeAttr(name)}"${name===selected?' selected':''}>${escapeHtml(name)}</option>`).join('')}`;
@@ -1349,7 +1371,7 @@
         approval:global.LRSApproval.normalizeApproval(null),
         monitoring:{records:[],latest:null,rules:null,revalidation:null},
         governance:{lifecycleStatus:'draft',changeAssessments:[],revalidationTriggers:[]},
-        notice:'The original CSV is not included. Upload the original or a compatible CSV to retrain or predict.'
+        notice:'Not a copy of the original CSV (upload it again to retrain), but per-row results contain the values of the selected inputs and target.'
       };
       artifact.validation.acceptance = global.LRSValidation.evaluateAcceptance(artifact,artifact.validation.dataQuality,artifact.validation.criteria,artifact.validation.groupColumn);
       const splitMembership = Object.fromEntries(['training','validation','test'].map(name => [name, split[name].map(entry => entry.index + 2)]));
@@ -2080,7 +2102,7 @@
         source_row:rowIndex+2,prediction:prediction[i],lower_bound:lower?lower[i]:null,upper_bound:upper?upper[i]:null,
         interval_level:lower?state.artifact.uncertainty.level:null,uncertainty_method:lower?interval.method:'Unavailable',rawIndex:rowIndex,
         applicability_status:applicability[rowIndex]?applicability[rowIndex].status:'not-assessed', applicability_issue_count:applicability[rowIndex]?applicability[rowIndex].issueCount:0, applicability_notes:applicability[rowIndex]?applicability[rowIndex].issues.map(issue=>issue.message).join(' | '):'',
-        package_id:state.approvedPackage?state.approvedPackage.packageId:null, approval_status:state.artifact.approval&&state.artifact.approval.status||'unapproved', review_date:state.artifact.approval&&state.artifact.approval.reviewDate||null, integrity_verified:state.packageVerification?state.packageVerification.integrityVerified:false,
+        package_id:state.approvedPackage?state.approvedPackage.packageId:null, approval_status:state.artifact.approval&&state.artifact.approval.status||'unapproved', review_date:state.artifact.approval&&state.artifact.approval.reviewDate||null, checksum_matched:state.packageVerification?Boolean(state.packageVerification.checksumMatched||state.packageVerification.integrityVerified):false, signature_verified:state.packageVerification?Boolean(state.packageVerification.authenticityVerified):false,
         features:Object.fromEntries((state.artifact.selectedFeatures||[]).map(f=>[f,rows[rowIndex][f]]))
       }));
       populateSelect(els.predictionFeature,state.artifact.selectedFeatures||[],null,els.predictionFeature.value||state.artifact.selectedFeatures[0]);
@@ -2273,7 +2295,7 @@
   async function downloadProject() {
     if(!state.artifact)return;
     const artifacts=experimentArtifacts();
-    const project={artifactType:'local-regression-project',schemaVersion:global.LRSPlatform.schemas.project,appVersion:APP_VERSION,savedAt:new Date().toISOString(),notice:'The original CSV is not included. Upload it again to retrain or restore raw-data views.',originalCsvIncluded:false,activeExperimentId:state.artifact.experimentId,preferredExperimentId:state.preferredExperimentId,approvalCandidateExperimentId:state.approvalCandidateExperimentId,experiments:state.experiments.length?state.experiments:[state.artifact.experimentRecord],artifacts:artifacts.length?artifacts:[state.artifact],artifact:state.artifact,monitoringRecords:artifacts.flatMap(item=>item.monitoring&&Array.isArray(item.monitoring.records)?item.monitoring.records:[]),governance:{lifecycleEvents:artifacts.flatMap(item=>item.approval&&Array.isArray(item.approval.history)?item.approval.history:[]),changeAssessments:state.modelChangeAssessment?[state.modelChangeAssessment]:[]}};
+    const project={artifactType:'local-regression-project',schemaVersion:global.LRSPlatform.schemas.project,appVersion:APP_VERSION,savedAt:new Date().toISOString(),notice:'Not a copy of the original CSV (upload it again to retrain), but per-row results contain the values of the selected inputs and target.',originalCsvIncluded:false,activeExperimentId:state.artifact.experimentId,preferredExperimentId:state.preferredExperimentId,approvalCandidateExperimentId:state.approvalCandidateExperimentId,experiments:state.experiments.length?state.experiments:[state.artifact.experimentRecord],artifacts:artifacts.length?artifacts:[state.artifact],artifact:state.artifact,monitoringRecords:artifacts.flatMap(item=>item.monitoring&&Array.isArray(item.monitoring.records)?item.monitoring.records:[]),governance:{lifecycleEvents:artifacts.flatMap(item=>item.approval&&Array.isArray(item.approval.history)?item.approval.history:[]),changeAssessments:state.modelChangeAssessment?[state.modelChangeAssessment]:[]}};
     await saveJsonWithPicker(project,baseName()+'.mlproject','Regression project');
   }
   function downloadUnknownPredictions() {

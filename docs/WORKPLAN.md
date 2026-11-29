@@ -71,9 +71,13 @@ Confirm with Wei Wang before going near them.
    approved packages in the wild must keep working.
    *One agreed exception:* **D3** moves training onto the existing web worker. That changes *where*
    the pipeline runs, never *what* it computes, and it ships only against a bit-identical-results
-   gate. Approved by Wei Wang on 2026-09-24 — see D3a/D3b. Nothing else in this rule is negotiable.
+   gate. Approved by Wei Wang on 2026-09-24 — see D3a/D3b.
+   *Amended 2026-11-29 (§8):* the inherited engine may be corrected where a scientific, statistical or
+   software defect has been demonstrated — with a regression test, and without unrelated rewrites.
+   Incorrect results are not preserved for compatibility; saved files must still open.
 2. **No new browser runtime dependency.** The shipped app has zero runtime npm packages. Plotly and
-   Papa Parse are already bundled/pinned; adding a third library needs a decision, not a commit.
+   CSV Lite are bundled in `vendor/`, and nothing is loaded from other sites (2026-11-29); adding a
+   library needs a decision, not a commit.
 3. **No build step.** The repository root *is* the deployed site. Plain HTML/CSS/JS, loaded directly.
 4. **No server, cloud, account, telemetry or AI service.** Local-only processing is the core promise
    and is asserted by tests that fail on any non-local request.
@@ -318,6 +322,27 @@ A single engineer, roughly one quarter. Adjust once A1 reveals the real pace.
 3. **Sequencing** — accept ~14 weeks, or defer B3 and D4 to land at 13? See the note under §7.
 
 ### Decided
+
+- **2026-11-29 — Independent audit accepted as the basis for corrective work.** Three independent reviews
+  (scientific and ML correctness; software, security and release; documentation) found material problems.
+  Work is organised as A privacy, security and trust; B statistical correctness; C CHF teaching and
+  evaluation methodology; D documentation, CI and release readiness; E independent final acceptance.
+  Progress and evidence: [`docs/AUDIT_REMEDIATION.md`](AUDIT_REMEDIATION.md). **No release until the
+  material findings are resolved and independently accepted.**
+- **2026-11-29 — Bundled libraries only.** The CDN loading of Papa Parse and Plotly is removed; the app
+  loads no code from other sites, and its CSP allows only the same site. `?localOnly=1` is still accepted
+  and changes nothing.
+- **2026-11-29 — Local recovery is opt-in.** Nothing from a project is kept in the browser unless the user
+  switches *Local recovery* on; switching it off deletes the saved copy. A copy saved automatically by
+  2026.11.0 is announced at start-up with restore and delete options, not deleted silently.
+- **2026-11-29 — Inherited engine may be corrected** (amends guardrail 1). Changes to the inherited
+  modelling engine are authorised where needed to correct demonstrated scientific, statistical or software
+  defects. Incorrect calculations are not preserved for backward compatibility; unrelated architectural
+  rewrites remain out of scope. Each such change carries a regression test and is listed in
+  `docs/AUDIT_REMEDIATION.md`.
+- **2026-11-29 — Approved-package trust model.** The SHA-256 checksum provides corruption detection only;
+  authenticity requires an organisational signature checked against keys pinned in `js/build-config.js`.
+  Where such keys are configured, a valid signature is mandatory. Approval records are not verified identities.
 
 - **2026-11-28 — Real data: CHF.** The AI4NTH Summer School critical heat flux data (NRC CHF database; CC0-1.0) are cleared for public release in this repository: `examples/chf_*.csv`, prepared by `scripts/prepare_chf_datasets.py`, and Explore lesson 6.
 - **2026-11-28 — F1 version scheme: calendar versioning `YYYY.MM.PATCH`.** The first Engineering ML Studio release is named for the month it ships (e.g. `2026.12.0`); fixes in the same month increment the last number. Saved-file schema versions stay independent.

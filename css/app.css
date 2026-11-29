@@ -691,3 +691,5 @@ button.topbar-action { font: inherit; cursor: pointer; }
 .file-check-warning { border-left-color: var(--warning-line); background: var(--warning-bg); }
 .file-check-warning .file-check-chip { background: var(--warning-line); color: var(--text); }
 .file-check-info .file-check-chip { background: var(--accent); color: var(--primary); }
+/* Notice about a recovery copy left by an earlier version (shown above every view). */
+#earlierRecoveryNotice{margin:12px auto;max-width:1100px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}

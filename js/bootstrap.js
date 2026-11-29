@@ -1,10 +1,10 @@
 (function () {
   'use strict';
-  const params = new URLSearchParams(location.search);
-  const buildConfig = window.LRS_BUILD_CONFIG || {};
-  const localOnly = Boolean(buildConfig.forceLocalOnly) || params.get('localOnly') === '1';
-  const timeoutMs = 5500;
-  window.__dependencyStatus = { modeRequested: localOnly ? 'local-only' : 'hybrid', libraries: {} };
+  // Every library ships with the application (vendor/), and the app never loads code from
+  // another site (decided 2026-11-29 after the independent audit; WORKPLAN §8). The old
+  // `?localOnly=1` address still works: it is simply what always happens now.
+  const timeoutMs = 15000;
+  window.__dependencyStatus = { modeRequested: 'local-only', libraries: {} };
 
   // Cache-busting: pass this file's own ?v= (set in index.html) on to every first-party
   // script, so a version bump makes browsers fetch fresh copies instead of reusing stale
@@ -13,7 +13,7 @@
     try { return new URL(document.currentScript.src).searchParams.get('v') || ''; } catch (_) { return ''; }
   })();
   function versioned(url) {
-    return ASSET_VERSION && url.startsWith('./js/') ? `${url}?v=${encodeURIComponent(ASSET_VERSION)}` : url;
+    return ASSET_VERSION && (url.startsWith('./js/') || url.startsWith('./vendor/')) ? `${url}?v=${encodeURIComponent(ASSET_VERSION)}` : url;
   }
 
   function loadScript(url, expectedGlobal, timeout) {
@@ -51,53 +51,22 @@
     });
   }
 
-  async function loadWithFallback(name, cdnUrl, localUrl, expectedGlobal) {
-    if (!localOnly) {
-      try {
-        await loadScript(cdnUrl, expectedGlobal);
-        window.__dependencyStatus.libraries[name] = { source: 'cdn', versionedUrl: cdnUrl };
-        return;
-      } catch (error) {
-        window.__dependencyStatus.libraries[name] = { source: 'cdn-failed', message: error.message };
-      }
-    }
-    await loadScript(localUrl, expectedGlobal, 15000);
-    window.__dependencyStatus.libraries[name] = { source: 'local', versionedUrl: localUrl };
+  async function loadLibrary(name, url, expectedGlobal, version) {
+    await loadScript(url, expectedGlobal);
+    window.__dependencyStatus.libraries[name] = { source: 'local', version };
   }
 
   async function boot() {
     try {
-      const papaPromise = (async () => {
-        if (!localOnly) {
-          try {
-            await loadScript('https://cdn.jsdelivr.net/npm/papaparse@5.5.4/papaparse.min.js', 'Papa');
-            window.CSVEngine = {
-              name: 'Papa Parse 5.5.4',
-              parse: (text, options) => window.Papa.parse(text, options),
-              unparse: (data, options) => window.Papa.unparse(data, options)
-            };
-            window.__dependencyStatus.libraries.csv = { source: 'cdn', version: 'Papa Parse 5.5.4' };
-            return;
-          } catch (error) {
-            window.__dependencyStatus.libraries.csv = { source: 'cdn-failed', message: error.message };
-          }
-        }
-        await loadScript('./vendor/csv-parser-lite.js', 'CSVLite', 15000);
-        window.CSVEngine = {
-          name: 'CSV Lite local parser',
-          parse: (text, options) => window.CSVLite.parse(text, options),
-          unparse: (data, options) => window.CSVLite.unparse(data, options)
-        };
-        window.__dependencyStatus.libraries.csv = { source: 'local', version: 'CSV Lite' };
-      })();
-
-      const plotPromise = loadWithFallback(
-        'plotly',
-        'https://cdn.jsdelivr.net/npm/plotly.js-dist-min@3.3.1/plotly.min.js',
-        './vendor/plotly-3.3.1.min.js',
-        'Plotly'
-      );
-      await Promise.all([papaPromise, plotPromise]);
+      await Promise.all([
+        loadLibrary('csv', './vendor/csv-parser-lite.js', 'CSVLite', 'CSV Lite'),
+        loadLibrary('plotly', './vendor/plotly-3.3.1.min.js', 'Plotly', 'Plotly 3.3.1')
+      ]);
+      window.CSVEngine = {
+        name: 'CSV Lite local parser',
+        parse: (text, options) => window.CSVLite.parse(text, options),
+        unparse: (data, options) => window.CSVLite.unparse(data, options)
+      };
       await loadScript('./js/ml-core.js', 'MLCore', 15000);
       await loadScript('./js/advanced-core.js', 'AdvancedML', 15000);
       await loadScript('./js/modelling-core.js', 'ExpandedModelling', 15000);

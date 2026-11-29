@@ -2,44 +2,69 @@
 
 ## Supported release
 
-The supported release is Engineering ML Studio 2026.11.0 (built on the Local Regression Studio engine v1.0.11). Security corrections should be distributed as a new signed or checksum-verifiable release rather than by replacing files silently.
+Security fixes are made on `main` and published as a new release (see `CHANGELOG.md`); the public site
+always serves the latest `main`. Engineering ML Studio is a static web application: it has one build,
+served from GitHub Pages or from any web server that serves these files.
 
 ## Reporting a vulnerability
 
-Report suspected vulnerabilities privately to the application owner or deployment administrator. Include the application version, edition, browser, steps to reproduce, affected artifact type, and whether raw user data are required. Do not attach sensitive datasets unless an approved secure channel is available.
+Please report suspected vulnerabilities privately through GitHub's *Report a vulnerability*
+(Security → Advisories) on the repository, or to the maintainer. Include the version (shown in the
+footer), browser, steps to reproduce and the file type involved. Do not attach sensitive datasets;
+a small synthetic file that reproduces the problem is enough.
 
-## Security properties
+## Security properties of this build
 
-- Browser-local model development and prediction
-- No analytics, remote training, cloud-storage, or CSV-upload endpoint
-- Strict-offline editions with no permitted remote script or connection sources
-- SHA-256 artifact integrity for approved prediction packages
-- Optional ECDSA P-256 organizational signature verification against administrator-pinned public keys
-- Import file-size and structural-complexity limits
-- CSV row/column limits and duplicate-header rejection
-- Spreadsheet-formula injection protection in generated CSV files
-- HTML escaping of user-controlled labels and governance text
-- Bounded model and tuning workloads
+- All processing runs in the browser. There is no server component, account, analytics, remote
+  training, cloud storage or upload endpoint.
+- Every library is bundled (`vendor/`). The application loads no code from other sites, and its
+  Content Security Policy allows scripts and connections from the same site only.
+- Nothing is persisted in the browser unless the user switches on *Local recovery* (see `PRIVACY.md`).
+- Text from user files (column names, categories, file names) and from imported projects is escaped
+  before display; the CSP forbids inline scripts.
+- Imports are bounded: file size, CSV rows and columns, JSON depth, node and array counts; duplicate
+  CSV headers are rejected.
+- Generated CSV files are protected against spreadsheet formula injection.
+- `js/frame-guard.js` refuses to render the application inside a frame (clickjacking).
+- Model sizes and tuning workloads are bounded.
 
-## Organizational signatures
+These are checked by automated tests, notably `tests/trust.spec.js`.
 
-The app does not create organizational signatures or store private keys. A deployment may configure trusted public JWK values in `js/build-config.js` under `trustedSigningKeys`. Signed packages are accepted only when the declared `keyId` exists in that trusted map and the ECDSA signature verifies over the package SHA-256 digest.
+## Approved prediction packages: what is and is not proved
 
-An embedded public key is not treated as organizational trust. Key distribution, rotation, revocation, custody, and signer identity are deployment responsibilities.
+| Property | Provided? |
+|---|---|
+| **Corruption detection** — accidental damage to the file | **Yes.** A SHA-256 checksum stored in the package, plus embedded self-test predictions. |
+| **Integrity against deliberate edits** | **No**, on its own. The checksum is stored inside the package, so anyone who edits the file can recompute it. |
+| **Authenticity** — who issued the package | **Only with an organisational signature** checked against a key the deployment trusts (below). The public site configures no trusted keys, so its packages are unsigned and their origin is not verified. |
+| **Trusted provenance of the approval** | **No.** Names, roles and decisions in approval records are what the user typed; they are not verified identities. |
 
-## Known security boundaries
+The app labels the checksum as corruption detection and shows whether a package is signed.
 
-- Prediction-only mode is a workflow restriction, not authentication or authorization.
-- Governance names and roles are recorded metadata, not verified identities.
-- A malicious user with permission to replace application files can also replace configuration and trusted keys; protect the deployment directory with ordinary hosting and operating-system controls.
-- Browser memory exhaustion cannot be eliminated completely. The app validates documented limits and refuses oversized structures, but administrators should set web-server upload limits as an additional control.
-- The Full Studio hybrid edition permits pinned jsDelivr sources through its CSP when hybrid mode is enabled. Use Strict-offline for controlled environments.
+### Organisational signatures
+
+The app does not create signatures or hold private keys. A deployment may list trusted public keys
+(JWK, ECDSA P-256) in `js/build-config.js` under `trustedSigningKeys`. When at least one key is
+configured, **every** package must carry a valid signature from one of those keys: unsigned packages,
+packages whose signature was removed, and packages edited after signing are all rejected. A public
+key embedded in a package is never trusted by itself. Key distribution, rotation, revocation and custody
+are the deploying organisation's responsibility.
+
+## Known limits
+
+- Prediction-only mode is a workflow restriction, not authentication or authorisation.
+- Anyone who can replace the application's files can also replace its configuration and trusted keys;
+  protect the hosting location with ordinary access controls.
+- GitHub Pages cannot send HTTP security headers, so the CSP is a `<meta>` tag (which cannot express
+  `frame-ancestors`) and clickjacking protection relies on `js/frame-guard.js`.
+- The CSP allows inline styles (`style-src 'unsafe-inline'`), used by the charting library.
+- Browser memory exhaustion cannot be ruled out completely; the documented limits reduce it.
+- Browser extensions, a compromised computer or a compromised host are outside the application's control.
 
 ## Security update process
 
 1. Reproduce and classify the issue.
-2. Correct it on a new maintenance branch.
-3. Add a regression test.
-4. Run numerical, migration, security, and browser checks.
-5. Publish a new version, checksum, manifest, SBOM, test report, and release notes.
-6. Inform operators whether approved model packages need reissue or revalidation.
+2. Fix it on a branch, with a regression test.
+3. Run the full test suite.
+4. Publish a new release with release notes (`docs/DEVELOPMENT.md` → "Releasing"), stating whether
+   approved packages need to be reissued.

@@ -41,11 +41,8 @@ Then open:
 http://127.0.0.1:8000
 ```
 
-To force fully offline mode (bundled libraries only, no CDN requests), append the query parameter:
-
-```
-http://127.0.0.1:8000/?localOnly=1
-```
+Every library is bundled under `vendor/`, so the app makes no request to any other site. (Older
+instructions add `?localOnly=1` to the address; it is still accepted and changes nothing.)
 
 A shortcut is also provided:
 
@@ -91,29 +88,30 @@ script is requested without the current version.
 
 ## Recommended classroom setting
 
-For teaching sessions where internet access is unreliable or unavailable, use the local-only URL:
+For teaching sessions where internet access is unreliable or unavailable, run the app locally:
 
 ```text
-http://127.0.0.1:8000/?localOnly=1
+http://127.0.0.1:8000/
 ```
 
 Before the session:
 
 1. Ensure the repository and its bundled `vendor/` libraries are available on each computer.
 2. Start the application locally from the repository root using `python3 -m http.server 8000` or `npm run serve`.
-3. Open the local-only URL in the browser.
+3. Open the local URL in the browser.
 4. Check that the runtime status displays **Offline mode** and that the bundled libraries are loaded locally.
 
 The application is served from the computer itself, so an external internet connection is not required once the repository is available locally. Keep the local server running for the duration of the session.
 
-The `localOnly=1` setting prevents the application from attempting to load its supported libraries from a CDN. It does not download or install the application for students.
+On shared classroom computers, leave *Local recovery* off (the default), so that no student's work is kept in the browser.
 
 ## Local-only data handling (confirmed)
 
-All processing happens in your browser. When the app is opened with `?localOnly=1`, it loads only
-the libraries bundled under `vendor/` and makes no external network requests during the core
-workflow. This is asserted directly by the automated tests (see below): a test fails if any
-non-local request is observed while loading a dataset and training a model.
+All processing happens in your browser. The app loads only the libraries bundled under `vendor/`
+and makes no external network requests. This is asserted by the automated tests: `tests/trust.spec.js`
+opens the app at its default address (without `?localOnly=1`) and fails if any request leaves the
+site while loading a dataset and training a model, or if anything is written to browser storage
+while *Local recovery* is off.
 
 ## Run the automated tests
 
