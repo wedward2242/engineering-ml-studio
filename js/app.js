@@ -131,7 +131,7 @@
       const on = global.LRSRecovery.setEnabled(els.recoveryEnabled.checked);
       if (on) saveRecoverySnapshot();
       renderRecoveryPanel();
-      alertUser(on ? 'Local recovery is on: your project is saved in this browser after each training run.' : 'Local recovery is off, and the saved copy was deleted.', 'success');
+      alertUser(on ? 'Local recovery is on: your project, including every row\u2019s input and target values, is saved in this browser after each training run, approval, monitoring check or restoration.' : 'Local recovery is off, and the saved copy was deleted.', 'success');
     });
     els.monitoringFile.addEventListener('change', () => { if (els.monitoringFile.files[0]) loadMonitoringFile(els.monitoringFile.files[0]); });
     els.analyseMonitoringBtn.addEventListener('click', analyseMonitoringData);
