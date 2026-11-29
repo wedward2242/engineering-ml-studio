@@ -960,19 +960,19 @@
       if (tuning !== 'manual') ranges = `<div class="tuning-range-list">${rangeRow('k','Number of neighbours',2,40,8,'linear','integer')}</div>`;
     }
     if (type === 'quantile') {
-      manual = `<div class="form-grid four">${numericField('quantileCentral','Central quantile',0.5,0.01,0.99,0.01)}${numericField('quantileIterations','Iterations per fitted quantile',1500,100,10000,100)}${numericField('quantileLearningRate','Optimisation learning rate',0.03,0.00001,1,'any')}${numericField('quantileL2','L2 regularisation',0.0001,0,1,'any')}</div><p class="fine-print">The lower and upper quantiles are set automatically from the requested interval coverage during final fitting. This model estimates conditional linear quantiles rather than a conditional mean.</p>`;
-      if (tuning !== 'manual') ranges = `<div class="tuning-range-list">${rangeRow('learningRate','Optimisation learning rate',0.001,0.1,6,'log','continuous')}${rangeRow('l2','L2 regularisation',0.000001,0.01,5,'log','continuous')}</div>`;
+      manual = `<div class="form-grid four">${numericField('quantileCentral','Central quantile',0.5,0.01,0.99,0.01)}${numericField('quantileIterations','Maximum iterations per fitted quantile',1500,50,10000,50)}${numericField('quantileL2','L2 regularisation',0.0001,0,1,'any')}</div><p class="fine-print">The lower and upper quantiles are set automatically from the requested interval coverage during final fitting. This model estimates conditional linear quantiles rather than a conditional mean. Each quantile is fitted exactly, by an iteratively reweighted least-squares (MM) algorithm that stops when the loss no longer changes.</p>`;
+      if (tuning !== 'manual') ranges = `<div class="tuning-range-list">${rangeRow('l2','L2 regularisation',0.000001,0.01,5,'log','continuous')}</div>`;
     }
     if (type === 'gp') {
       manual = `<div class="form-grid four">
         ${selectField('gpMode','GP training mode','exact',[['exact','Exact GP'],['subset','Representative-subset GP'],['auto','Automatically optimise subset size']],'gp-always')}
         ${selectField('gpKernel','Kernel','rbf',[['rbf','RBF / squared exponential'],['matern32','Matérn 3/2'],['matern52','Matérn 5/2'],['rq','Rational quadratic'],['linear','Linear kernel']],'gp-always')}
-        ${numericField('gpLengthScale','Length scale',1,0.000001,null,'any','gp-kernel-length')}
-        ${numericField('gpSignalVariance','Signal variance',1,0.000001,null,'any','gp-always')}
-        ${numericField('gpNoiseStd','Observation-noise standard deviation',0.1,0.000001,null,'any','gp-always')}
+        ${numericField('gpOptimizeIterations','Marginal-likelihood refinement steps (0 = use the fixed values below)',8,0,30,1,'gp-always')}
+        <p class="fine-print gp-always">By default the length scale, signal variance and observation noise are estimated from the training data by maximising the marginal likelihood (a grid search refined by a pattern search, on up to 250 rows; the target is standardised inside the GP). The three values below are then ignored. Set the refinement steps to 0 to use them as fixed values, on the standardised target scale (the target divided by its standard deviation). With fewer than about 100 training rows the intervals tend to be too narrow, because the estimated settings are treated as exact.</p>
+        ${numericField('gpLengthScale','Length scale (fixed mode; inputs are standardised)',1,0.000001,null,'any','gp-kernel-length')}
+        ${numericField('gpSignalVariance','Signal variance (fixed mode; standardised target)',1,0.000001,null,'any','gp-always')}
+        ${numericField('gpNoiseStd','Observation-noise standard deviation (fixed mode; standardised target)',0.1,0.000001,null,'any','gp-always')}
         ${numericField('gpJitter','Numerical jitter',0.00000001,0.000000000001,null,'any','gp-always')}
-        ${numericField('gpOptimizeIterations','Stochastic kernel-search iterations',8,0,30,1,'gp-always')}
-        <p class="fine-print gp-always">Uses seeded random multiplicative proposals and keeps changes that reduce negative log marginal likelihood. It does not use gradients, so no learning rate is required.</p>
         ${numericField('gpRqAlpha','Rational-quadratic alpha',1,0.0001,null,'any','gp-kernel-rq')}
         ${numericField('gpSubsetSize','Representative subset size',500,20,2000,1,'gp-mode-subset')}
         ${selectField('gpSubsetMethod','Subset selection','farthest',[['farthest','Farthest-point sampling'],['kmeanspp','K-means++ representative sampling'],['random','Random sampling']],'gp-mode-subset-or-auto')}
@@ -981,7 +981,7 @@
         ${numericField('gpAutoSubsetCount','Subset sizes evaluated',5,2,8,1,'gp-mode-auto')}
         ${numericField('gpSubsetTolerance','Validation tolerance for smaller subset',0.01,0,0.25,0.005,'gp-mode-auto')}
       </div><div id="gpWorkload" class="info-box model-workload"></div>`;
-      if (tuning !== 'manual') ranges = `<div class="tuning-range-list">${rangeRow('lengthScale','Length scale',0.1,10,6,'log','continuous','gp-range-length')}${rangeRow('signalVariance','Signal variance',0.1,10,5,'log','continuous','gp-range-always')}${rangeRow('noiseStd','Observation-noise standard deviation',0.001,1,6,'log','continuous','gp-range-always')}${rangeRow('rqAlpha','Rational-quadratic alpha',0.1,10,5,'log','continuous','gp-range-rq')}</div>`;
+      if (tuning !== 'manual') ranges = `<p class="fine-print">These ranges are searched only when the refinement steps are 0 (fixed values); otherwise the GP estimates them itself, and tuning only chooses the subset size in automatic subset mode.</p><div class="tuning-range-list">${rangeRow('lengthScale','Length scale',0.1,10,6,'log','continuous','gp-range-length')}${rangeRow('signalVariance','Signal variance',0.1,10,5,'log','continuous','gp-range-always')}${rangeRow('noiseStd','Observation-noise standard deviation',0.001,1,6,'log','continuous','gp-range-always')}${rangeRow('rqAlpha','Rational-quadratic alpha',0.1,10,5,'log','continuous','gp-range-rq')}</div>`;
     }
     if (type === 'ann') {
       manual = `<div class="form-grid four">
@@ -1050,7 +1050,7 @@
     if (type === 'robust') return { huberDelta:Number($('robustDelta').value)||1.345, maxIterations:Number($('robustIterations').value)||80, tolerance:Number($('robustTolerance').value)||1e-6, ridge:Number.isFinite(Number($('robustRidge').value)) ? Number($('robustRidge').value) : 1e-8 };
     if (type === 'gboost') return { nEstimators:Number($('gbEstimators').value)||80, learningRate:Number($('gbLearningRate').value)||0.05, maxDepth:Number($('gbMaxDepth').value)||3, minLeaf:Number($('gbMinLeaf').value)||5, sampleRate:Number($('gbSampleRate').value)||0.8, maxThresholds:Number($('gbThresholds').value)||20 };
     if (type === 'knn') return { k:Number($('knnK').value)||7, weighting:$('knnWeighting').value, distancePower:Number($('knnDistancePower').value)||2, maxRows:Number($('knnMaxRows').value)||25000 };
-    if (type === 'quantile') return { quantile:Number($('quantileCentral').value)||0.5, lowerQuantile:0.025, upperQuantile:0.975, iterations:Number($('quantileIterations').value)||1500, learningRate:Number($('quantileLearningRate').value)||0.03, l2:Number.isFinite(Number($('quantileL2').value)) ? Number($('quantileL2').value) : 0.0001 };
+    if (type === 'quantile') return { quantile:Number($('quantileCentral').value)||0.5, lowerQuantile:0.025, upperQuantile:0.975, iterations:Number($('quantileIterations').value)||1500, l2:Number.isFinite(Number($('quantileL2').value)) ? Number($('quantileL2').value) : 0.0001 };
     if (type === 'gp') return {
       gpMode:$('gpMode').value, kernel:$('gpKernel').value,
       lengthScale:Number($('gpLengthScale').value)||1, signalVariance:Number($('gpSignalVariance').value)||1,
@@ -1078,11 +1078,14 @@
 
   function getTuningConfig() {
     const type = getModelType(), mode = els.tuningMode.value, ranges = {};
-    let names = type === 'polynomial' ? ['degree'] : type === 'ridge' ? ['lambda'] : type === 'elasticnet' ? ['lambda','l1Ratio'] : type === 'robust' ? ['huberDelta','ridge'] : type === 'tree' ? ['maxDepth','minLeaf'] : type === 'forest' ? ['nTrees','maxDepth','minLeaf','sampleRate'] : type === 'gboost' ? ['nEstimators','learningRate','maxDepth','minLeaf','sampleRate'] : type === 'knn' ? ['k'] : type === 'quantile' ? ['learningRate','l2'] : type === 'ann' ? ['hidden1','hidden2','hidden3','learningRate','dropout','l2'] : [];
+    let names = type === 'polynomial' ? ['degree'] : type === 'ridge' ? ['lambda'] : type === 'elasticnet' ? ['lambda','l1Ratio'] : type === 'robust' ? ['huberDelta','ridge'] : type === 'tree' ? ['maxDepth','minLeaf'] : type === 'forest' ? ['nTrees','maxDepth','minLeaf','sampleRate'] : type === 'gboost' ? ['nEstimators','learningRate','maxDepth','minLeaf','sampleRate'] : type === 'knn' ? ['k'] : type === 'quantile' ? ['l2'] : type === 'ann' ? ['hidden1','hidden2','hidden3','learningRate','dropout','l2'] : [];
     if (type === 'gp') {
       const kernel = $('gpKernel') ? $('gpKernel').value : 'rbf';
-      names = ['signalVariance','noiseStd'];
-      if (kernel !== 'linear') names.unshift('lengthScale');
+      // Validation RMSE cannot identify the GP's amplitude, so these are tuned only when the user has
+      // fixed them (refinement steps 0); otherwise they are estimated by marginal likelihood (audit B5).
+      const estimated = Number($('gpOptimizeIterations') ? $('gpOptimizeIterations').value : 8) > 0;
+      names = estimated ? [] : ['signalVariance','noiseStd'];
+      if (!estimated && kernel !== 'linear') names.unshift('lengthScale');
       if (kernel === 'rq') names.push('rqAlpha');
     }
     if (mode !== 'manual') for (const name of names) {
@@ -1309,7 +1312,13 @@
       let model = await adapter.fit(transformed.training.X, yTransformed.training, finalParams, Number(els.randomSeed.value)||42,
         (p,m) => reportProgress(.40 + p*.18, m), isCancelled);
       MLCore.fitSmearing(targetTransform, yTransformed.training, adapter.predict(model, transformed.training.X));
-      if (uncertaintyEnabled && modelType === 'ridge') {
+      // Models without an interval theory of their own are calibrated on the validation rows
+      // (split-conformal; audit B8/B9 and the 2026-11-29 coverage survey).
+      const conformalModels = ['ridge','elasticnet','robust','tree','forest','gboost','knn','ann'];
+      if (uncertaintyEnabled && conformalModels.includes(modelType) && transformed.validation.X.length) {
+        MLCore.conformalCalibrate(model, transformed.validation.X, yTransformed.validation);
+      }
+      if (uncertaintyEnabled && modelType === 'ridge' && !model.conformal) {
         model = await MLCore.attachBootstrapUncertainty(model, transformed.training.X, yTransformed.training, Number(els.bootstrapSamples.value)||30, Number(els.randomSeed.value)||42,
           (p,m) => reportProgress(.58 + p*.17, m), isCancelled);
       }
@@ -2037,7 +2046,7 @@
     if (a.modelType === 'elasticnet') { parameterIdMap.lambda='elasticLambda'; parameterIdMap.maxIterations='elasticIterations'; parameterIdMap.tolerance='elasticTolerance'; }
     if (a.modelType === 'robust') { parameterIdMap.maxIterations='robustIterations'; parameterIdMap.tolerance='robustTolerance'; parameterIdMap.ridge='robustRidge'; }
     if (a.modelType === 'gboost') { parameterIdMap.learningRate='gbLearningRate'; parameterIdMap.maxDepth='gbMaxDepth'; parameterIdMap.minLeaf='gbMinLeaf'; parameterIdMap.sampleRate='gbSampleRate'; parameterIdMap.maxThresholds='gbThresholds'; }
-    if (a.modelType === 'quantile') { parameterIdMap.learningRate='quantileLearningRate'; parameterIdMap.l2='quantileL2'; parameterIdMap.iterations='quantileIterations'; }
+    if (a.modelType === 'quantile') { parameterIdMap.l2='quantileL2'; parameterIdMap.iterations='quantileIterations'; }
     if (a.modelType === 'ann') { parameterIdMap.learningRate='annLearningRate'; parameterIdMap.l2='annL2'; }
     for (const [key,value] of Object.entries(a.modelParameters || {})) { const input=$(parameterIdMap[key] || key); if(input && value != null && typeof value !== 'object') input.value=value; }
     if (a.modelType === 'gp') updateGpControlVisibility();

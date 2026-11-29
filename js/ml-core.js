@@ -65,6 +65,45 @@
     return a[lo] * (1 - f) + a[hi] * f;
   }
 
+  // Student-t distribution: CDF through the regularised incomplete beta function (continued
+  // fraction, Numerical Recipes "betacf") and quantile by bisection. Agrees with
+  // scipy.stats.t.ppf to ~1e-10 relative (tests/statistics.spec.js). Returns null for df that
+  // is infinite or huge, where the caller should use the normal quantile.
+  function logGamma(x) {
+    const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+    let y = x, tmp = x + 5.5; tmp -= (x + 0.5) * Math.log(tmp); let ser = 1.000000000190015;
+    for (let j = 0; j < 6; j++) ser += c[j] / ++y;
+    return -tmp + Math.log(2.5066282746310005 * ser / x);
+  }
+  function betaContinuedFraction(a, b, x) {
+    const MAXIT = 300, EPSILON = 3e-16, FPMIN = 1e-300, qab = a + b, qap = a + 1, qam = a - 1;
+    let c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < FPMIN) d = FPMIN; d = 1 / d; let h = d;
+    for (let m = 1; m <= MAXIT; m++) {
+      const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+      d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN; c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN; d = 1 / d; h *= d * c;
+      aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+      d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN; c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN; d = 1 / d;
+      const del = d * c; h *= del; if (Math.abs(del - 1) < EPSILON) break;
+    }
+    return h;
+  }
+  function incompleteBeta(a, b, x) {
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    const bt = Math.exp(logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+    return x < (a + 1) / (a + b + 2) ? bt * betaContinuedFraction(a, b, x) / a : 1 - bt * betaContinuedFraction(b, a, 1 - x) / b;
+  }
+  function studentTCdf(t, df) { const tail = 0.5 * incompleteBeta(df / 2, 0.5, df / (df + t * t)); return t >= 0 ? 1 - tail : tail; }
+  function studentTQuantile(p, df) {
+    if (!(p > 0 && p < 1) || !(df > 0)) return NaN;
+    if (!Number.isFinite(df) || df > 1e7) return null;
+    if (p === 0.5) return 0;
+    if (p < 0.5) return -studentTQuantile(1 - p, df);
+    let lo = 0, hi = 1;
+    while (studentTCdf(hi, df) < p && hi < 1e12) { lo = hi; hi *= 2; }
+    for (let i = 0; i < 200 && hi - lo > 1e-14 * Math.max(1, hi); i++) { const mid = (lo + hi) / 2; if (studentTCdf(mid, df) < p) lo = mid; else hi = mid; }
+    return (lo + hi) / 2;
+  }
+
   function inverseNormal(p) {
     if (p <= 0 || p >= 1) return p === 0 ? -Infinity : p === 1 ? Infinity : NaN;
     const a = [-39.6968302866538, 220.946098424521, -275.928510446969, 138.357751867269, -30.6647980661472, 2.50662827745924];
@@ -397,10 +436,60 @@
     return M.map(row => row.slice(n));
   }
 
+  // Ordinary least squares by Householder QR, processing columns in their given order and
+  // treating a column as aliased (linearly dependent on earlier ones) when its remaining norm
+  // falls below ALIAS_TOLERANCE times its original norm. This is the criterion R's lm() uses
+  // (LINPACK dqrdc2, tol = 1e-7). Aliased columns get coefficient 0 and do not count towards the
+  // degrees of freedom, so intervals stay correct for duplicated or collinear terms (audit B3).
+  // Avoids forming X'X, which squares the condition number. (Corrected 2026-11-29; WORKPLAN §8.)
+  const ALIAS_TOLERANCE = 1e-7;
+  function trainLinearQR(X, y) {
+    const n = X.length, p = X[0].length + 1;
+    const cols = Array.from({ length: p }, (_, j) => Float64Array.from(X, row => j === 0 ? 1 : row[j - 1]));
+    const qy = Float64Array.from(y), kept = [], aliased = [];
+    const originalNorm = cols.map(col => Math.sqrt(col.reduce((s, v) => s + v * v, 0)));
+    for (let j = 0; j < p; j++) {
+      const r = kept.length, col = cols[j];
+      let norm = 0; for (let i = r; i < n; i++) norm += col[i] * col[i]; norm = Math.sqrt(norm);
+      if (r >= n || !(originalNorm[j] > 0) || norm <= ALIAS_TOLERANCE * originalNorm[j]) { aliased.push(j); continue; }
+      // Householder vector v (stored in col[r..n-1]) mapping col[r..] onto -sign(col[r])·norm·e_r.
+      const alpha = col[r] > 0 ? -norm : norm, v = new Float64Array(n);
+      for (let i = r; i < n; i++) v[i] = col[i];
+      v[r] -= alpha;
+      let vv = 0; for (let i = r; i < n; i++) vv += v[i] * v[i];
+      const reflect = target => { let d = 0; for (let i = r; i < n; i++) d += v[i] * target[i]; const f = 2 * d / vv; for (let i = r; i < n; i++) target[i] -= f * v[i]; };
+      for (let k = j; k < p; k++) reflect(cols[k]);
+      reflect(qy);
+      kept.push(j);
+    }
+    const rank = kept.length;
+    // R (rank x rank, upper triangular) in the kept columns; solve R b = (Q'y)[0..rank).
+    const R = Array.from({ length: rank }, (_, i) => kept.map(j => cols[j][i]));
+    const b = new Array(rank).fill(0);
+    for (let i = rank - 1; i >= 0; i--) { let s = qy[i]; for (let k = i + 1; k < rank; k++) s -= R[i][k] * b[k]; b[i] = s / R[i][i]; }
+    const Rinv = Array.from({ length: rank }, () => new Array(rank).fill(0));
+    for (let c = 0; c < rank; c++) {
+      Rinv[c][c] = 1 / R[c][c];
+      for (let i = c - 1; i >= 0; i--) { let s = 0; for (let k = i + 1; k <= c; k++) s += R[i][k] * Rinv[k][c]; Rinv[i][c] = -s / R[i][i]; }
+    }
+    const full = new Array(p).fill(0); kept.forEach((j, k) => { full[j] = b[k]; });
+    const xtxInverse = Array.from({ length: p }, () => new Array(p).fill(0));
+    for (let a = 0; a < rank; a++) for (let c = 0; c < rank; c++) {
+      let s = 0; for (let k = Math.max(a, c); k < rank; k++) s += Rinv[a][k] * Rinv[c][k];
+      xtxInverse[kept[a]][kept[c]] = s;
+    }
+    let sse = 0; for (let i = rank; i < n; i++) sse += qy[i] * qy[i];
+    const df = n - rank;
+    return { kind: 'linear', lambda: 0, intercept: full[0], coefficients: full.slice(1), rank,
+      aliasedCoefficients: aliased.filter(j => j > 0).map(j => j - 1), interceptAliased: aliased.includes(0),
+      residualVariance: df > 0 ? sse / df : NaN, degreesOfFreedom: Math.max(0, df), xtxInverse };
+  }
+
   function trainLinear(X, y, lambda) {
     if (!X.length) throw new Error('No training rows remain after preprocessing.');
     const p = X[0].length + 1;
     if (p > 301) throw new Error(`Processed feature count is ${p - 1}; this version supports at most 300.`);
+    if (!(lambda > 0)) return trainLinearQR(X, y);
     const xtxRaw = Array.from({ length: p }, () => Array(p).fill(0)), xty = Array(p).fill(0);
     for (let i = 0; i < X.length; i++) {
       const row = [1].concat(X[i]);
@@ -505,6 +594,24 @@
     return model;
   }
 
+  // Split-conformal calibration (Vovk et al. 2005; Lei et al. 2018, JASA 113:1094). Stores the
+  // sorted absolute residuals of a model fitted on the training rows, evaluated on the validation
+  // rows. For level 1-α the half-width is the ⌈(m+1)(1-α)⌉-th smallest of the m residuals; if new
+  // rows are exchangeable with the validation rows, coverage is at least 1-α. Used for models with
+  // no interval theory of their own, whose earlier "approximate" intervals were shown to be
+  // miscalibrated (audit B8, B9 and the 2026-11-29 coverage survey). Added 2026-11-29.
+  function conformalCalibrate(model, Xvalidation, yvalidation) {
+    if (!Xvalidation || !Xvalidation.length) return model;
+    const prediction = global.MLCore.predict(model, Xvalidation);
+    model.conformal = { residuals: yvalidation.map((v, i) => Math.abs(v - prediction[i])).sort((a, b) => a - b), rows: Xvalidation.length };
+    return model;
+  }
+  function conformalHalfWidth(model, level) {
+    const c = model && model.conformal; if (!c || !c.residuals || !c.residuals.length) return null;
+    const m = c.residuals.length, k = Math.ceil((m + 1) * Number(level || 0.95));
+    return k <= m ? c.residuals[k - 1] : null;
+  }
+
   function rowQuadratic(row, matrix) {
     let s = 0; for (let i = 0; i < row.length; i++) for (let j = 0; j < row.length; j++) s += row[i] * matrix[i][j] * row[j]; return s;
   }
@@ -512,13 +619,19 @@
   function predictWithIntervals(model, X, level) {
     const prediction = predict(model, X), alpha = 1 - Number(level || .95), lowerQ = alpha / 2, upperQ = 1 - alpha / 2, z = inverseNormal(upperQ);
     let lower = null, upper = null, method = 'Unavailable', note = '';
-    if (model.kind === 'linear' && model.xtxInverse && Number.isFinite(model.residualVariance)) {
+    if (model.kind === 'linear' && model.xtxInverse && Number.isFinite(model.residualVariance) && model.degreesOfFreedom > 0) {
+      // Prediction interval for a NEW observation: ŷ ± t(1-α/2; n-rank) · s · sqrt(1 + x'(X'X)⁻¹x).
+      // (A confidence interval for the mean response would omit the "1 +" and be narrower.)
+      // Student-t, not normal: with few residual degrees of freedom z under-covers (audit B2).
+      const df = model.degreesOfFreedom, tq = studentTQuantile(upperQ, df) || z;
       lower = []; upper = [];
       for (let i = 0; i < X.length; i++) {
         const aug = [1].concat(X[i]), se = Math.sqrt(Math.max(0, model.residualVariance * (1 + rowQuadratic(aug, model.xtxInverse))));
-        lower.push(prediction[i] - z * se); upper.push(prediction[i] + z * se);
+        lower.push(prediction[i] - tq * se); upper.push(prediction[i] + tq * se);
       }
       method = 'Analytical linear-regression prediction interval';
+      note = `Student-t with ${df} residual degrees of freedom; for a new observation, assuming independent, constant-variance normal errors` +
+        (model.aliasedCoefficients && model.aliasedCoefficients.length ? `; ${model.aliasedCoefficients.length} aliased term(s) dropped` : '');
     } else if (model.kind === 'ridge' && model.bootstrapModels && model.bootstrapModels.length) {
       lower = []; upper = [];
       const residualMargin = z * Math.sqrt(Math.max(0, Number(model.residualVariance) || 0));
@@ -636,8 +749,10 @@
     let best = null; const trials = [];
     for (let i = 0; i < candidates.length; i++) {
       if (cancelCheck && cancelCheck()) throw new Error('Training cancelled.');
-      const model = await trainModel(modelType, Xtrain, ytrain, candidates[i], seed + i * 101, null, cancelCheck);
-      const score = metrics(yvalidation, predict(model, Xvalidation)).rmse;
+      // Call the public, possibly extended MLCore functions so that models added by later
+      // modules (e.g. the polynomial response surface) can be tuned (audit B1).
+      const model = await global.MLCore.trainModel(modelType, Xtrain, ytrain, candidates[i], seed + i * 101, null, cancelCheck);
+      const score = metrics(yvalidation, global.MLCore.predict(model, Xvalidation)).rmse;
       trials.push({ params: candidates[i], validationRmse: score });
       if (!best || score < best.rmse) best = { params: candidates[i], rmse: score };
       if (progress) progress((i + 1) / candidates.length, `Tuning candidate ${i + 1} of ${candidates.length}`);
@@ -656,9 +771,9 @@
       const trainRows = subset(usable, trainIdx), testRows = subset(usable, testIdx), pre = fitPreprocessor(trainRows, features, preprocessConfig, profiles);
       const tr = transformRows(trainRows, pre, target, true), te = transformRows(testRows, pre, target, true);
       const transform = fitTargetTransform(tr.y, targetTransformType), ytr = applyTargetTransform(tr.y, transform);
-      const model = await trainModel(modelType, tr.X, ytr, params, seed + fold * 1009, null, cancelCheck);
-      fitSmearing(transform, ytr, predict(model, tr.X));
-      const predOriginal = inverseTargetTransform(predict(model, te.X), transform, true);
+      const model = await global.MLCore.trainModel(modelType, tr.X, ytr, params, seed + fold * 1009, null, cancelCheck);
+      fitSmearing(transform, ytr, global.MLCore.predict(model, tr.X));
+      const predOriginal = inverseTargetTransform(global.MLCore.predict(model, te.X), transform, true);
       foldMetrics.push(metrics(te.y, predOriginal));
       if (progress) progress((fold + 1) / k, `Cross-validation fold ${fold + 1} of ${k}`);
       await new Promise(resolve => setTimeout(resolve, 0));
@@ -668,10 +783,10 @@
   }
 
   global.MLCore = {
-    EPS, mulberry32, shuffle, toNumber, isMissing, mean, median, mode, variance, quantile, inverseNormal,
+    EPS, mulberry32, shuffle, toNumber, isMissing, mean, median, mode, variance, quantile, inverseNormal, studentTQuantile, studentTCdf,
     inferColumns, autoSelectFeatures, fitPreprocessor, transformRows,
     fitTargetTransform, applyTargetTransform, inverseTargetTransform, fitSmearing,
-    splitRows, subset, trainModel, predict, attachBootstrapUncertainty, predictWithIntervals,
+    splitRows, subset, trainModel, predict, attachBootstrapUncertainty, predictWithIntervals, conformalCalibrate, conformalHalfWidth,
     metrics, intervalMetrics, featureImportance, axisValues, candidateParams, tuneModel, crossValidateRaw
   };
 })(window);
