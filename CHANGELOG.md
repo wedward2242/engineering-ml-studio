@@ -66,6 +66,7 @@ Each change is checked against a trusted reference (NumPy/SciPy, scikit-learn) a
 - The Learn page no longer scrolls sideways on phones; supported platforms are stated in the user guide.
 - The public site is deployed only after the tests pass; CI runs on Node 22.
 - Contributor documents: current status in `docs/WORKPLAN.md`, historical documents marked, index in `docs/README.md`.
+- *Report issue / Feedback* in the footer now opens this project's GitHub issues.
 
 ## 2026.11.0 — first Engineering ML Studio release
 
