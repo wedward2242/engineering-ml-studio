@@ -318,7 +318,7 @@ own data. See "Preparing your own data" in the app's Learn page.
   - *Out of domain, jointly:* every input lies **inside** the training ranges, yet in standardised log inputs at
     least 85% of each laboratory's rows are further from their nearest training row than 95% of training rows are
     from theirs. A per-variable range check — like Project mode's applicability check — calls these rows "within
-    range"; the combinations of conditions are nevertheless new. The summer school calls these sources
+    range"; the combinations of conditions are nevertheless new. (Explore measures this against its 1,750-row training split rather than the full pool, so it reports somewhat lower shares, and Peterlongo 1966 is the least unusual of the three.) The summer school calls these sources
     "out-of-domain" without a definition; this is the definition used here.
 - **Use one of** outlet quality, inlet subcooling or inlet temperature as an input, not several: they are
   thermodynamically linked. The sample keeps outlet quality only.
@@ -327,8 +327,7 @@ own data. See "Preparing your own data" in the app's Learn page.
     familiar laboratories. Explore lesson 6, stage 4, compares random and laboratory-grouped cross-validation on the
     same rows; in Project mode use a source-grouped split (stage 4) with `source` as the group column.
   - *Unseen laboratories and extrapolation:* train on `chf_full.csv` or `chf_sample.csv` (leave `source` out of the
-    inputs), then predict an unseen-laboratory file in Project stage 6. Note that the applicability check reports
-    the rows as within the training ranges, while the errors are much larger: inside the ranges is not inside the domain.
+    inputs), then predict an unseen-laboratory file in Project stage 6. Note that the applicability check reports the rows as within the training ranges, while the errors are larger, very much so for Kim 2000: inside the ranges is not inside the domain.
   - Interaction effects: the effect of mass flux depends on quality.
 - **Not for design or safety analysis.** A model trained here is not a validated CHF correlation.
 - **Reproducible:** `python3 scripts/prepare_chf_datasets.py --source <summer-school datasets folder>` writes all five

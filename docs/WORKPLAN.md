@@ -321,7 +321,7 @@ A single engineer, roughly one quarter. Adjust once A1 reveals the real pace.
 
 4. **Joint-distance applicability check (proposal, 2026-11-29).** Project mode's applicability check tests each
    input against its training range. It cannot see new *combinations* of conditions: the CHF unseen-laboratory
-   rows pass it while errors are much larger. A nearest-neighbour distance check (as in Explore lesson 6) would
+   rows pass it while errors are larger (very much so for Kim 2000). A nearest-neighbour distance check (as in Explore lesson 6) would
    catch them, but needs reference training rows inside saved models and approved packages, i.e. more of the
    user's data in shared files. Decision needed: accept that privacy cost (perhaps opt-in), use a privacy-preserving
    summary (e.g. a coarse density grid), or keep the documented limitation.

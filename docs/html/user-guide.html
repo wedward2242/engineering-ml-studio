@@ -468,7 +468,7 @@ edit it before use.</li>
 <h3 id="stage-6-predict">Stage 6 · Predict and export</h3>
 <ol>
 <li>Upload a CSV of new input conditions, with the same input columns as the training data.</li>
-<li>Check the predictions and the <strong>applicability</strong> summary: rows outside the range the model was trained on are flagged, not silently trusted. The check looks at each input on its own: a row can have every value inside the training ranges and still be a combination of conditions the data never covered. The critical heat flux <em>unseen-laboratory</em> files in <code>examples/</code> show exactly this — they pass the range check, yet the errors are much larger (Explore lesson 6, stage 4).</li>
+<li>Check the predictions and the <strong>applicability</strong> summary: rows outside the range the model was trained on are flagged, not silently trusted. The check looks at each input on its own: a row can have every value inside the training ranges and still be a combination of conditions the data never covered. The critical heat flux <em>unseen-laboratory</em> files in <code>examples/</code> show exactly this — they pass the range check, yet the errors are larger, very much so for one of them (Explore lesson 6, stage 4).</li>
 <li>Download the predicted values, optionally with the original inputs.</li>
 </ol>
 

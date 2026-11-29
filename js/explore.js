@@ -222,7 +222,7 @@
       unit: 'kW/m²',
       intro: 'When water boils in a heated tube — as in a reactor fuel channel or a steam generator — there is a heat flux beyond which the wall suddenly dries out ' +
         'and its temperature jumps. This <strong>critical heat flux (CHF)</strong> is a key safety limit. Unlike the earlier lessons, these are ' +
-        '<strong>real measurements</strong>: 2,500 rows drawn from 57 published experiments. Expect what synthetic data hides — scatter between ' +
+        '<strong>real measurements</strong>: 2,500 rows drawn from a pool of 57 published experiments. Expect what synthetic data hides — scatter between ' +
         'laboratories, uneven coverage of conditions, and relationships that no single simple formula captures. After training, stage 4 asks the ' +
         'question that matters for real data: <strong>how far does the accuracy carry</strong> — to a new laboratory, and to conditions the data never covered?',
       inputs: [
@@ -1319,7 +1319,8 @@
       title: 'How good is the fit? (R² = ' + fmtR2(testR2) + ')',
       body: (isFinite(testR2) && testR2 >= 0
         ? ('On the ' + nTest + ' test rows the model explains about ' + pct(testR2) + ' of the variation in ' +
-           escapeHtml(target) + ' — a ' + r2Quality(testR2) + ' fit.')
+           escapeHtml(target) + ' — a ' + r2Quality(testR2) + ' fit' +
+           (ex.realData ? ' on rows from the same laboratories as the training rows. How far that carries is checked below.' : '.'))
         : ('On the ' + nTest + ' test rows the fit is ' + r2Quality(testR2) + ': worse than simply predicting the average ' +
            escapeHtml(target) + ' every time.')),
       explain: defs.r2
@@ -1642,7 +1643,7 @@
     host.hidden = false;
     var cacheKey = ex.key + ':' + modelType;
     var intro = '<h3>How far does this accuracy carry?</h3>' +
-      '<p>The test score above comes from a <strong>random split</strong>: test rows were drawn from the same 57 laboratories as the training rows. ' +
+      '<p>The test score above comes from a <strong>random split</strong>: test rows were drawn from the same laboratories as the training rows. ' +
       'Rows from one experiment resemble each other, so the model is partly recognising laboratories it has already seen. ' +
       'Real use is harder: a new laboratory, or conditions the data never covered. This check measures both, for the same ' +
       escapeHtml(MODEL_LABELS[modelType]) + ' and settings.</p>';
@@ -1744,14 +1745,6 @@
     };
   }
 
-  // RMS relative error, sqrt(mean(((predicted − measured)/measured)²)): the usual way CHF
-  // predictions are compared (predicted-to-measured ratio), and comparable between test sets whose
-  // CHF values differ in size — which RMSE and pooled R² are not.
-  function rmsRelative(actual, predicted) {
-    var s = 0, n = 0; actual.forEach(function (a, i) { if (a) { var e = (predicted[i] - a) / a; s += e * e; n++; } });
-    return n ? Math.sqrt(s / n) : NaN;
-  }
-
   function summaryMetrics(actual, predicted) {
     var m = global.MLCore.metrics(actual, predicted);
     var rel = actual.map(function (a, i) { return Math.abs((predicted[i] - a) / a); }).filter(isFinite);
@@ -1775,12 +1768,13 @@
       var perLab = labs.map(function (rows, i) {
         var t = ML.transformRows(rows, res.pre, res.target, true);
         var pred = ML.inverseTargetTransform(res.adapter.predict(res.model, t.X), res.tt, true);
-        return { label: ex.heldOut[i].label, rows: rows, metrics: summaryMetrics(t.y, pred), actual: t.y, predicted: pred };
+        return { label: ex.heldOut[i].label, rows: rows, metrics: summaryMetrics(t.y, pred), actual: t.y, predicted: pred,
+          outsideShare: rows.filter(domain.outsideJoint).length / rows.length };
       });
       var allActual = [], allPred = [], allRows = [];
       perLab.forEach(function (l) { allActual = allActual.concat(l.actual); allPred = allPred.concat(l.predicted); allRows = allRows.concat(l.rows); });
       return {
-        rows: dataset.rows.length, laboratories: new Set(dataset.rows.map(function (r) { return String(r[ex.groupColumn]); })).size,
+        rows: dataset.rows.length, trainRows: res.rawTrain.length, laboratories: new Set(dataset.rows.map(function (r) { return String(r[ex.groupColumn]); })).size,
         random: summaryMetrics(actual, random), grouped: summaryMetrics(actual, grouped),
         unseen: summaryMetrics(allActual, allPred), perLab: perLab, unseenRows: allRows.length,
         insideRangesShare: allRows.filter(domain.insideRanges).length / allRows.length,
@@ -1799,17 +1793,17 @@
     return '<div class="explore-table-wrap"><table class="explore-table explore-generalisation-table"><thead><tr><th>Test rows</th><th>What it measures</th><th>What it does not measure</th>' +
       '<th>Median relative error</th><th>RMSE' + (unit ? ' (' + escapeHtml(unit) + ')' : '') + '</th><th>R²</th></tr></thead><tbody>' +
       row('Random folds: rows shuffled (' + r.rows + ' rows)', 'New rows from the <em>same</em> laboratories, under conditions like the training rows. This is what the random split above measures.', 'How the model does for a laboratory it has not seen: rows from one experiment are alike, so the score is flattering.', r.random) +
-      row('Laboratory folds: whole laboratories held out (same ' + r.rows + ' rows, ' + r.laboratories + ' laboratories)', 'Laboratories not used for training, within the range of conditions the data covers.', 'Conditions outside what the training data covers.', r.grouped) +
-      row('Three unseen laboratories, outside the domain (' + r.unseenRows + ' rows)', 'New experimental programmes whose <em>combinations</em> of conditions the training data never covered.', 'Anything further away still; three laboratories are a small sample.', r.unseen, perLabR2 + ' <span class="fine-print">(per laboratory)</span>') +
+      row('Laboratory folds: whole laboratories held out (same ' + r.rows + ' rows, ' + r.laboratories + ' laboratories)', 'Laboratories not used for training. Each laboratory also covers its own region of conditions, so holding one out removes part of the coverage too.', 'Conditions well outside what the data covers as a whole.', r.grouped) +
+      row('Three unseen laboratories, mostly outside the joint domain (' + r.unseenRows + ' rows)', 'New experimental programmes, most of whose <em>combinations</em> of conditions the training data never covered.', 'Anything further away still. Three laboratories are a small sample, and they differ: most of the extra error comes from one of them (see below).', r.unseen, perLabR2 + ' <span class="fine-print">(per laboratory)</span>') +
       '</tbody></table></div>' +
       '<p><strong>How to read it.</strong> The first two rows score the <em>same</em> ' + r.rows + ' rows by 5-fold cross-validation — once with rows shuffled into folds, once with whole laboratories kept together — ' +
-      'so every column compares like with like; the gap between them is what recognising a familiar laboratory was worth. The median relative error, the middle value of |predicted − measured| / measured, ' +
-      'also compares fairly with the unseen laboratories, whose CHF values are smaller; RMSE and R² do not. R² is shown per laboratory for those, because pooling laboratories with different CHF levels inflates it.</p>' +
+      'so every column compares like with like; the gap between them is what a familiar laboratory, and the conditions it covers, was worth. The median relative error, the middle value of |predicted − measured| / measured, ' +
+      'also compares fairly with the unseen laboratories, whose CHF levels differ; RMSE and R² do not. R² is shown per laboratory for those, because pooling laboratories with different CHF levels inflates it.</p>' +
       '<p><strong>Inside the ranges is not inside the domain.</strong> Of the ' + r.unseenRows + ' unseen-laboratory rows, <strong>' + pct(r.insideRangesShare) +
       '</strong> have every input inside the training ranges, so a range check would call them “within range”. Yet <strong>' + pct(r.outsideJointShare) +
       '</strong> are further from any training row than 95% of training rows are from each other: together, their conditions are new, and the model is extrapolating. ' +
       'Project mode’s applicability check tests ranges only, so treat its “within observed ranges” as necessary, not sufficient.</p>' +
-      '<p class="fine-print">Per unseen laboratory (model trained on the random split above): ' + r.perLab.map(function (l) { return escapeHtml(l.label) + ': median relative error ' + pct(l.metrics.relative) + ', R² ' + fmt(l.metrics.r2); }).join(' · ') +
+      '<p class="fine-print">Per unseen laboratory (model trained on the random split above; outside share measured against its ' + r.trainRows + ' training rows): ' + r.perLab.map(function (l) { return escapeHtml(l.label) + ': median relative error ' + pct(l.metrics.relative) + ', R² ' + fmt(l.metrics.r2) + ', ' + pct(l.outsideShare) + ' outside the joint domain'; }).join(' · ') +
       '. A model that only does well on the random split has learned these laboratories, not critical heat flux. None of these numbers makes it a validated CHF correlation.</p>';
   }
 
