@@ -969,7 +969,7 @@
         ${selectField('gpKernel','Kernel','rbf',[['rbf','RBF / squared exponential'],['matern32','Matérn 3/2'],['matern52','Matérn 5/2'],['rq','Rational quadratic'],['linear','Linear kernel']],'gp-always')}
         ${numericField('gpOptimizeIterations','Marginal-likelihood refinement steps (0 = use the fixed values below)',8,0,30,1,'gp-always')}
         <p class="fine-print gp-always">By default the length scale, signal variance and observation noise are estimated from the training data by maximising the marginal likelihood (a grid search refined by a pattern search, on up to 250 rows; the target is standardised inside the GP). The three values below are then ignored. Set the refinement steps to 0 to use them as fixed values, on the standardised target scale (the target divided by its standard deviation). With fewer than about 100 training rows the intervals tend to be too narrow, because the estimated settings are treated as exact.</p>
-        ${numericField('gpLengthScale','Length scale (fixed mode; inputs are standardised)',1,0.000001,null,'any','gp-kernel-length')}
+        ${numericField('gpLengthScale','Length scale (fixed mode; in processed-input units, standardised by default)',1,0.000001,null,'any','gp-kernel-length')}
         ${numericField('gpSignalVariance','Signal variance (fixed mode; standardised target)',1,0.000001,null,'any','gp-always')}
         ${numericField('gpNoiseStd','Observation-noise standard deviation (fixed mode; standardised target)',0.1,0.000001,null,'any','gp-always')}
         ${numericField('gpJitter','Numerical jitter',0.00000001,0.000000000001,null,'any','gp-always')}
@@ -981,7 +981,7 @@
         ${numericField('gpAutoSubsetCount','Subset sizes evaluated',5,2,8,1,'gp-mode-auto')}
         ${numericField('gpSubsetTolerance','Validation tolerance for smaller subset',0.01,0,0.25,0.005,'gp-mode-auto')}
       </div><div id="gpWorkload" class="info-box model-workload"></div>`;
-      if (tuning !== 'manual') ranges = `<p class="fine-print">These ranges are searched only when the refinement steps are 0 (fixed values); otherwise the GP estimates them itself, and tuning only chooses the subset size in automatic subset mode.</p><div class="tuning-range-list">${rangeRow('lengthScale','Length scale',0.1,10,6,'log','continuous','gp-range-length')}${rangeRow('signalVariance','Signal variance',0.1,10,5,'log','continuous','gp-range-always')}${rangeRow('noiseStd','Observation-noise standard deviation',0.001,1,6,'log','continuous','gp-range-always')}${rangeRow('rqAlpha','Rational-quadratic alpha',0.1,10,5,'log','continuous','gp-range-rq')}</div>`;
+      if (tuning !== 'manual') ranges = `<p class="fine-print">Length scale, signal variance and noise ranges are searched only when the refinement steps are 0 (fixed values); otherwise the GP estimates them itself. The rational-quadratic alpha is not estimated, so its range is always searched; automatic subset mode also searches the subset size.</p><div class="tuning-range-list">${rangeRow('lengthScale','Length scale',0.1,10,6,'log','continuous','gp-range-length')}${rangeRow('signalVariance','Signal variance',0.1,10,5,'log','continuous','gp-range-always')}${rangeRow('noiseStd','Observation-noise standard deviation',0.001,1,6,'log','continuous','gp-range-always')}${rangeRow('rqAlpha','Rational-quadratic alpha',0.1,10,5,'log','continuous','gp-range-rq')}</div>`;
     }
     if (type === 'ann') {
       manual = `<div class="form-grid four">

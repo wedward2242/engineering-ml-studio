@@ -1,0 +1,131 @@
+{
+ "appVersion": "2026.11.0",
+ "linear": [
+  {
+   "prediction": 2.5380677452377007,
+   "lower": -44.31706993636466,
+   "upper": 49.393205426840055,
+   "method": "Analytical linear-regression prediction interval"
+  },
+  {
+   "prediction": -1.1638010006123274,
+   "lower": -47.44366734985594,
+   "upper": 45.116065348631295,
+   "method": "Analytical linear-regression prediction interval"
+  },
+  {
+   "prediction": -8.193412743833271,
+   "lower": -56.125937191961555,
+   "upper": 39.73911170429501,
+   "method": "Analytical linear-regression prediction interval"
+  },
+  {
+   "prediction": 14.4618617261294,
+   "lower": -30.980499596978262,
+   "upper": 59.90422304923706,
+   "method": "Analytical linear-regression prediction interval"
+  },
+  {
+   "prediction": 14.059378088920553,
+   "lower": -32.05865244330836,
+   "upper": 60.17740862114947,
+   "method": "Analytical linear-regression prediction interval"
+  }
+ ],
+ "ridge": [
+  {
+   "prediction": 2.815748265855767,
+   "lower": -51.65131613791327,
+   "upper": 63.41357870084978,
+   "method": "Approximate residual-bootstrap prediction interval"
+  },
+  {
+   "prediction": -0.7388200691971001,
+   "lower": -62.12204123846512,
+   "upper": 54.69400787722994,
+   "method": "Approximate residual-bootstrap prediction interval"
+  },
+  {
+   "prediction": -7.857776855996693,
+   "lower": -65.99917879714042,
+   "upper": 53.84376880420781,
+   "method": "Approximate residual-bootstrap prediction interval"
+  },
+  {
+   "prediction": 14.582009394285963,
+   "lower": -34.478368820276216,
+   "upper": 70.01784408976755,
+   "method": "Approximate residual-bootstrap prediction interval"
+  },
+  {
+   "prediction": 14.297207764371533,
+   "lower": -42.30595248083904,
+   "upper": 67.75599206045729,
+   "method": "Approximate residual-bootstrap prediction interval"
+  }
+ ],
+ "polynomial": [
+  {
+   "prediction": -19.329863194029436,
+   "lower": -47.88193688622286,
+   "upper": 9.222210498163989,
+   "method": "Analytical polynomial-regression prediction interval"
+  },
+  {
+   "prediction": -7.6313396857483955,
+   "lower": -34.14069398297721,
+   "upper": 18.878014611480417,
+   "method": "Analytical polynomial-regression prediction interval"
+  },
+  {
+   "prediction": -21.903263680030058,
+   "lower": -56.370550505215256,
+   "upper": 12.56402314515514,
+   "method": "Analytical polynomial-regression prediction interval"
+  },
+  {
+   "prediction": -2.3766141477011526,
+   "lower": -27.205287786191256,
+   "upper": 22.452059490788955,
+   "method": "Analytical polynomial-regression prediction interval"
+  },
+  {
+   "prediction": -5.0313080709819165,
+   "lower": -31.28258053803365,
+   "upper": 21.219964396069813,
+   "method": "Analytical polynomial-regression prediction interval"
+  }
+ ],
+ "gp": [
+  {
+   "prediction": 11.16681071939668,
+   "lower": 9.543018541255126,
+   "upper": 12.790602897538236,
+   "method": "Native Gaussian-process predictive interval"
+  },
+  {
+   "prediction": 3.4788361846838183,
+   "lower": 3.202506607372111,
+   "upper": 3.7551657619955257,
+   "method": "Native Gaussian-process predictive interval"
+  },
+  {
+   "prediction": 16.806640601837334,
+   "lower": 14.96373003158524,
+   "upper": 18.649551172089428,
+   "method": "Native Gaussian-process predictive interval"
+  },
+  {
+   "prediction": 0.6483385134328761,
+   "lower": -0.3766662031052095,
+   "upper": 1.6733432299709616,
+   "method": "Native Gaussian-process predictive interval"
+  },
+  {
+   "prediction": 4.9667461174458465,
+   "lower": 4.338349249722927,
+   "upper": 5.595142985168766,
+   "method": "Native Gaussian-process predictive interval"
+  }
+ ]
+}

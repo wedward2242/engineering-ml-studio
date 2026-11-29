@@ -399,7 +399,7 @@
     if (model.kind === 'quantile') {
       const prediction = predictQuantile(model, X), a = predictQuantilePart(model, X, 'lowerModel'), b = predictQuantilePart(model, X, 'upperModel');
       const lower = a.map((value, i) => Math.min(value, b[i])), upper = b.map((value, i) => Math.max(value, a[i]));
-      return { prediction, lower, upper, level:model.params.upperQuantile - model.params.lowerQuantile, requestedLevel:intervalLevel, method:'Conditional linear quantile interval', note:`Fitted quantiles ${model.params.lowerQuantile} and ${model.params.upperQuantile}; the displayed level follows those fitted quantiles rather than the global interval selector.` };
+      return { prediction, lower, upper, level:model.params.upperQuantile - model.params.lowerQuantile, requestedLevel:intervalLevel, method: model.converged === undefined ? 'Conditional linear quantile interval (saved by an earlier version)' : 'Conditional linear quantile interval', note: model.converged === undefined ? 'Retrain this model: earlier versions often stopped fitting the quantiles far from the optimum.' : `Fitted quantiles ${model.params.lowerQuantile} and ${model.params.upperQuantile}; the displayed level follows those fitted quantiles rather than the global interval selector.` };
     }
     return previous.predictWithIntervals(model, X, level, enabled);
   };

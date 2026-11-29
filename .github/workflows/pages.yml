@@ -8,11 +8,14 @@
 #   Settings → Pages → Build and deployment → Source: "GitHub Actions"
 name: deploy pages
 
+# Deploy only commits that passed the test suite (audit D5, 2026-11-29): this runs when the
+# "tests" workflow finishes on main, and deploys exactly the commit that was tested.
 on:
-  push:
-    branches:
-      - main
-  # Allow a manual deploy from the Actions tab.
+  workflow_run:
+    workflows: ["tests"]
+    types: [completed]
+    branches: [main]
+  # Allow a manual deploy from the Actions tab (deploys the selected ref as it is).
   workflow_dispatch:
 
 # Least privilege: read the tree, write the Pages artifact, mint the deploy token.
@@ -28,6 +31,8 @@ concurrency:
 
 jobs:
   deploy:
+    # Skip when the tests failed or were cancelled.
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -35,6 +40,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          # The commit the tests ran on (for workflow_run), not whatever main is now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

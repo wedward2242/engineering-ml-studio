@@ -472,7 +472,8 @@
     const alpha = 1 - Number(level || 0.95), loQ = alpha/2, hiQ = 1-alpha/2, z = ML.inverseNormal(1-alpha/2);
     if (model.kind === 'gp') {
       const d = gpPredictDistribution(model, X, true), lower=d.mean.map((m,i)=>m-z*Math.sqrt(d.variance[i])), upper=d.mean.map((m,i)=>m+z*Math.sqrt(d.variance[i]));
-      return { prediction:d.mean, lower, upper, standardDeviation:d.variance.map(Math.sqrt), level:Number(level||0.95), method:'Native Gaussian-process predictive interval', note:`Kernel ${model.params.kernel}; ${model.trainingRowsUsed} representative training rows` };
+      const earlier = !(Number(model.yScale) > 0);   // saved before 2026-11-29: hyperparameters were not estimated
+      return { prediction:d.mean, lower, upper, standardDeviation:d.variance.map(Math.sqrt), level:Number(level||0.95), method: earlier ? 'Native Gaussian-process predictive interval (saved by an earlier version)' : 'Native Gaussian-process predictive interval', note: earlier ? 'Retrain this model: earlier versions did not estimate the GP signal and noise levels, and their intervals were often far too narrow.' : `Kernel ${model.params.kernel}; ${model.trainingRowsUsed} representative training rows` };
     }
     if (model.kind === 'ann-ensemble') {
       const distributions = model.models.map((m,i)=>predictANNModel(m,X,false,1000+i)), margin=z*(model.residualSd||0), lower=[], upper=[];
