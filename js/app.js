@@ -1275,97 +1275,26 @@
       reportProgress(.02, 'Creating independent training, validation and test sets…');
       const splitConfig = getSplitConfig(), split = MLCore.splitRows(state.rows, state.target, splitConfig); state.lastSplit = split;
       els.splitPreview.innerHTML = splitSummaryHtml(split, splitConfig);
-      const selectedFeatures = Array.from(state.selectedFeatures), preprocessConfig = getPreprocessConfig();
-      const raw = {
-        training: split.training.map(e => e.row), validation: split.validation.map(e => e.row), test: split.test.map(e => e.row)
-      };
-      const preprocessor = MLCore.fitPreprocessor(raw.training, selectedFeatures, preprocessConfig, state.profiles);
-      if (!preprocessor.outputNames.length) throw new Error('No processed features remain. Check categorical encoding and feature selection.');
-      const transformed = {
-        training: MLCore.transformRows(raw.training, preprocessor, state.target, true),
-        validation: MLCore.transformRows(raw.validation, preprocessor, state.target, true),
-        test: MLCore.transformRows(raw.test, preprocessor, state.target, true)
-      };
-      ensureTransformedSets(transformed);
-      const targetTransform = MLCore.fitTargetTransform(transformed.training.y, els.targetTransform.value);
-      const yTransformed = {
-        training: MLCore.applyTargetTransform(transformed.training.y, targetTransform),
-        validation: MLCore.applyTargetTransform(transformed.validation.y, targetTransform),
-        test: MLCore.applyTargetTransform(transformed.test.y, targetTransform)
-      };
+      // D3b: the compute part runs as one job (js/training-job.js), so it can run in the training worker.
+      const selectedFeatures = Array.from(state.selectedFeatures);
       const manualParams = options.manualParamsOverride || getModelParameters();
       const tuningConfig = options.tuningConfigOverride || getTuningConfig();
-      const automaticSubsetSearch = modelType === 'gp' && manualParams.gpMode === 'auto';
-      reportProgress(.08, (tuningConfig.mode === 'manual' && !automaticSubsetSearch) || modelType === 'linear' ? 'Using manual hyperparameters…' : 'Tuning on the validation set…');
-      const tuning = await MLCore.tuneModel(
-        modelType, transformed.training.X, yTransformed.training, transformed.validation.X, yTransformed.validation,
-        tuningConfig.mode, manualParams, tuningConfig, Number(els.randomSeed.value)||42,
-        (p,m) => reportProgress(.08 + p*.30, m), isCancelled
-      );
-      if (isCancelled()) throw new Error('Training cancelled.');
-      reportProgress(.40, 'Fitting the selected model on training data only…');
       const uncertaintyEnabled = els.enableUncertainty.checked;
       const intervalLevel = Number(els.intervalLevel.value)||.95;
-      const finalParams = { ...tuning.bestParams };
-      if (modelType === 'quantile') { finalParams.lowerQuantile = Math.max(0.001,(1-intervalLevel)/2); finalParams.upperQuantile = Math.min(0.999,1-(1-intervalLevel)/2); }
-      if (['tree','forest','ann','gboost'].includes(modelType)) {
-        finalParams._validationX = transformed.validation.X;
-        finalParams._validationY = yTransformed.validation;
-      }
-      if (modelType === 'ann') {
-        finalParams.ensembleSize = uncertaintyEnabled && finalParams.uncertaintyMethod === 'ensemble'
-          ? Math.max(2, Number(finalParams.ensembleSize) || 3) : 1;
-      }
-      const adapter = global.LRSPlatform.getModelAdapter(modelType);
-      let model = await adapter.fit(transformed.training.X, yTransformed.training, finalParams, Number(els.randomSeed.value)||42,
-        (p,m) => reportProgress(.40 + p*.18, m), isCancelled);
-      MLCore.fitSmearing(targetTransform, yTransformed.training, adapter.predict(model, transformed.training.X));
-      // Models without an interval theory of their own are calibrated on the validation rows
-      // (split-conformal; audit B8/B9 and the 2026-11-29 coverage survey).
-      const conformalModels = ['ridge','elasticnet','robust','tree','forest','gboost','knn','ann'];
-      if (uncertaintyEnabled && conformalModels.includes(modelType) && transformed.validation.X.length) {
-        MLCore.conformalCalibrate(model, transformed.validation.X, yTransformed.validation);
-      }
-      if (uncertaintyEnabled && modelType === 'ridge' && (!model.conformal || MLCore.conformalHalfWidth(model, intervalLevel) == null)) {
-        model = await MLCore.attachBootstrapUncertainty(model, transformed.training.X, yTransformed.training, Number(els.bootstrapSamples.value)||30, Number(els.randomSeed.value)||42,
-          (p,m) => reportProgress(.58 + p*.17, m), isCancelled);
-      }
+      const job = {
+        rows: state.rows, headers: state.headers, profiles: state.profiles, target: state.target, selectedFeatures,
+        splitConfig, splitIndices: Object.fromEntries(['training','validation','test'].map(name => [name, split[name].map(entry => entry.index)])),
+        preprocessConfig: getPreprocessConfig(), targetTransformType: els.targetTransform.value,
+        modelType, manualParams, tuningConfig, seed: Number(els.randomSeed.value)||42,
+        uncertaintyEnabled, intervalLevel, bootstrapSamples: Number(els.bootstrapSamples.value)||30,
+        crossValidation: { enabled: els.enableCV.checked, folds: Number(els.cvFolds.value)||5 },
+        skipCrossValidation: Boolean(options.skipCrossValidation),
+        storeCombinationReference: Boolean(els.storeCombinationReference && els.storeCombinationReference.checked)
+      };
+      const result = await runTrainingJob(job, { progress: reportProgress, isCancelled });
       if (isCancelled()) throw new Error('Training cancelled.');
-      // Iterative fits that stopped at their iteration limit say so (audit B10).
-      const fits = model.kind === 'quantile' ? [model.lowerModel, model.centerModel, model.upperModel] : [model];
-      if (fits.some(fit => fit && fit.converged === false)) alertUser(`${adapter.label} stopped at its iteration limit before converging, so its coefficients may be inaccurate. Increase the maximum iterations, or check for nearly duplicate inputs.`, 'warning');
-      reportProgress(.76, 'Calculating point and interval diagnostics…');
-      const evaluation = {}, diagnosticData = {}; let uncertaintyMethod = 'Disabled'; let uncertaintyNote = '';
-      for (const name of ['training','validation','test']) {
-        const intervalResult = uncertaintyEnabled ? adapter.predictWithIntervals(model, transformed[name].X, intervalLevel) : { prediction:adapter.predict(model, transformed[name].X), lower:null, upper:null, method:'Disabled', note:'' };
-        const prediction = MLCore.inverseTargetTransform(intervalResult.prediction, targetTransform, true);
-        let lower = intervalResult.lower ? MLCore.inverseTargetTransform(intervalResult.lower, targetTransform, false) : null;
-        let upper = intervalResult.upper ? MLCore.inverseTargetTransform(intervalResult.upper, targetTransform, false) : null;
-        if (lower && upper) for (let i=0;i<prediction.length;i++) { const lo=Math.min(lower[i],upper[i],prediction[i]), hi=Math.max(lower[i],upper[i],prediction[i]); lower[i]=lo; upper[i]=hi; }
-        const pointMetrics = MLCore.metrics(transformed[name].y, prediction), uncertaintyMetrics = MLCore.intervalMetrics(transformed[name].y, lower, upper, intervalLevel);
-        evaluation[name] = { pointMetrics, uncertaintyMetrics };
-        uncertaintyMethod = intervalResult.method; uncertaintyNote = intervalResult.note;
-        diagnosticData[name] = transformed[name].rowIndices.map((rawPosition, i) => {
-          const entry = split[name][rawPosition], row = entry.row;
-          const features = {}; selectedFeatures.forEach(feature => { features[feature] = row[feature]; });
-          const metadata = {};
-          [splitConfig.sourceColumn, splitConfig.regimeColumn, splitConfig.timeColumn].filter(Boolean).forEach(column => { metadata[column] = row[column]; });
-          return {
-            sourceRow: entry.index + 2, rawIndex: entry.index, actual: transformed[name].y[i], prediction: prediction[i],
-            residual: transformed[name].y[i] - prediction[i], lower: lower ? lower[i] : null, upper: upper ? upper[i] : null,
-            covered: lower && upper ? transformed[name].y[i] >= lower[i] && transformed[name].y[i] <= upper[i] : null,
-            features, metadata
-          };
-        });
-      }
-      let crossValidation = null;
-      if (els.enableCV.checked && !options.skipCrossValidation) {
-        reportProgress(.79, 'Running fold-safe cross-validation on training data…');
-        crossValidation = await MLCore.crossValidateRaw(raw.training, state.target, selectedFeatures, preprocessConfig, state.profiles, targetTransform.type,
-          modelType, { ...tuning.bestParams, ensembleSize:1, _validationX:undefined, _validationY:undefined }, Number(els.cvFolds.value)||5, Number(els.randomSeed.value)||42,
-          (p,m) => reportProgress(.79 + p*.17, m), isCancelled);
-      }
-      if (isCancelled()) throw new Error('Training cancelled.');
+      result.warnings.forEach(message => alertUser(message, 'warning'));
+      const { evaluation, diagnosticData, crossValidation } = result;
       const splitSummary = Object.fromEntries(['training','validation','test'].map(name => [name, split[name].length]));
       const dataset = {
         fileName: state.fileName || null,
@@ -1374,23 +1303,19 @@
         fingerprint: datasetFingerprint && datasetFingerprint.value ? datasetFingerprint : null
       };
       jobHandle.complete({ modelType, testRmse:evaluation.test.pointMetrics.rmse, splitSummary });
-      const storedModelParameters = { ...finalParams };
-      delete storedModelParameters._validationX; delete storedModelParameters._validationY;
       const artifact = {
         artifactType:'local-regression-model', schemaVersion:global.LRSPlatform.schemas.model, appVersion:APP_VERSION, createdAt:new Date().toISOString(),
-        originalCsvIncluded:false, dataset, target:state.target, targetTransform, selectedFeatures, preprocessor,
+        originalCsvIncluded:false, dataset, target:state.target, targetTransform:result.targetTransform, selectedFeatures, preprocessor:result.preprocessor,
         modelType, modelCapabilities:global.LRSPlatform.getModelDefinition(modelType).capabilities,
-        modelParameters:storedModelParameters, model,
-        tuning:{ ...tuningConfig, bestValidationRmse:tuning.bestValidationRmse, trials:tuning.trials, candidateCount:tuning.candidateCount },
-        // Opt-in combination check (WORKPLAN §8, 2026-11-29): stores up to 2,000 training rows' numeric inputs.
-        combinationReference: els.storeCombinationReference && els.storeCombinationReference.checked
-          ? global.LRSValidation.buildCombinationReference(raw.training, raw.validation, preprocessor, Number(els.randomSeed.value)||42) : null,
-        splitConfig, splitSummary, uncertainty:{ enabled:uncertaintyEnabled, level:intervalLevel, method:uncertaintyMethod, note:uncertaintyNote,
-          bootstrapSamples:modelType === 'ridge' ? Number(els.bootstrapSamples.value)||30 : null,
-          mcPasses:modelType === 'ann' ? Number(finalParams.mcPasses)||50 : null,
-          ensembleSize:modelType === 'ann' ? Number(finalParams.ensembleSize)||1 : null },
+        modelParameters:result.modelParameters, model:result.model,
+        tuning:{ ...tuningConfig, ...result.tuning },
+        combinationReference: result.combinationReference,
+        splitConfig, splitSummary, uncertainty:{ enabled:uncertaintyEnabled, level:intervalLevel, method:result.uncertainty.method, note:result.uncertainty.note,
+          bootstrapSamples:modelType === 'ridge' ? job.bootstrapSamples : null,
+          mcPasses:result.uncertainty.mcPasses,
+          ensembleSize:result.uncertainty.ensembleSize },
         evaluation:{ ...evaluation, crossValidation }, diagnosticData,
-        validation:{ dataQuality:global.LRSValidation.analyseDataQuality(state.rows,state.headers,state.profiles,{target:state.target,selectedFeatures}), criteria:getAcceptanceCriteria(), groupColumn:els.validationGroup.value||null, acceptance:null },
+        validation:{ dataQuality:result.dataQuality, criteria:getAcceptanceCriteria(), groupColumn:els.validationGroup.value||null, acceptance:null },
         approval:global.LRSApproval.normalizeApproval(null),
         monitoring:{records:[],latest:null,rules:null,revalidation:null},
         governance:{lifecycleStatus:'draft',changeAssessments:[],revalidationTriggers:[]},
@@ -1442,6 +1367,11 @@
     return completedArtifact;
   }
 
+
+  // Runs the compute part of a Train click (D3b). Main thread for now; the worker path is added next.
+  async function runTrainingJob(job, hooks) {
+    return global.EMSTrainingJob.computeTraining(job, hooks);
+  }
 
   function renderComparisonQueue(modelTypes, statuses) {
     if (!els.comparisonQueue) return;
