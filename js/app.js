@@ -1388,6 +1388,7 @@
     state.lastTrainingRunner = null;   // set to 'worker' or 'main' when the result arrives
     const client = state.workerClient;
     if (trainingWorkerEnabled() && client && client.available) {
+      const requestedAt = Date.now();
       const request = client.request('TRAIN_JOB', { job }, hooks.progress, TRAINING_TIMEOUT_MS);
       // Cancel: ask the job to stop at its next yield; if it has not stopped within 0.8 s (some loops never
       // yield), terminate the worker and start a fresh one, which stops any model immediately.
@@ -1399,6 +1400,10 @@
       }, 150);
       try {
         const result = await request;
+        // Timing (D3b): compute time in the worker versus the whole request, the difference being the
+        // cost of copying the job in and the result out.
+        state.lastTrainingTiming = { requestMs: Date.now() - requestedAt, computeMs: result.timing && result.timing.computeMs };
+        delete result.timing;
         state.lastTrainingRunner = 'worker';
         return result;
       } catch (error) {
@@ -1410,7 +1415,9 @@
         clearInterval(watcher);
       }
     }
+    const startedAt = Date.now();
     const result = await global.EMSTrainingJob.computeTraining(job, hooks);
+    state.lastTrainingTiming = { requestMs: Date.now() - startedAt, computeMs: Date.now() - startedAt };
     state.lastTrainingRunner = 'main';
     return result;
   }

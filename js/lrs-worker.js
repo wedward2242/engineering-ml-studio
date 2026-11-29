@@ -43,7 +43,9 @@ self.onmessage = async event => {
         self.postMessage({ type:'PROGRESS', requestId, progress:value, message:text });
       };
       // Cancellation is cooperative: CANCEL messages are processed at the trainers' existing yields.
+      const started = Date.now();
       result = await self.EMSTrainingJob.computeTraining(message.payload.job, { progress, isCancelled: () => cancelled.has(requestId) });
+      result.timing = { computeMs: Date.now() - started };   // measured in the worker; the page adds transfer time
     } else {
       throw new Error(`Unsupported worker operation: ${message.type}`);
     }
