@@ -298,16 +298,20 @@
       }
       for (let a = 0; a < m; a++) for (let c = 0; c < a; c++) A[a][c] = A[c][a];
       for (let a = 1; a < m; a++) A[a][a] += 2 * n * l2;
+      const previousBeta = beta;
       beta = choleskySolveSmall(A, rhs);
+      const step = Math.max(...beta.map((v, k) => Math.abs(v - previousBeta[k])));
       const next = pinball(beta[0], beta.slice(1)) + 0.5 * l2 * beta.slice(1).reduce((s, v) => s + v * v, 0);
       const change = Math.abs(objective - next) / Math.max(1e-12, Math.abs(objective));
       objective = next;
-      if (iteration % 10 === 0 || change < tolerance) {
+      // Stop when the loss or the coefficients (standardised scale) no longer change.
+      const settled = change < tolerance || step < 1e-7;
+      if (iteration % 10 === 0 || settled) {
         history.push({ iteration, pinballLoss: pinball(beta[0], beta.slice(1)) });
         if (progress) progress(progressOffset + progressScale * Math.min(1, iteration / 100), `Quantile ${q.toFixed(3)} iteration ${iteration}`);
         await delay();
       }
-      if (change < tolerance) { converged = true; break; }
+      if (settled) { converged = true; break; }
     }
     return { q, intercept: beta[0], coefficients: beta.slice(1), history, converged, iterations: Math.min(iteration, maxIterations) };
   }
@@ -367,6 +371,11 @@
         method:'Split-conformal prediction interval', note:`Calibrated on ${m} validation residuals: covers at least ${Math.round(Number(level || 0.95) * 100)}% of new rows on average if they resemble the validation rows (approximate when the validation rows were also used for tuning or early stopping); same width everywhere` };
       const fallback = interval(model, X, level);
       return { ...fallback, method:`${fallback.method} (uncalibrated)`, note:`Only ${m} validation rows: a calibrated ${Math.round(Number(level || 0.95) * 100)}% interval needs at least ${Math.ceil(1 / (1 - Number(level || 0.95))) - 1}. ${fallback.note || ''}`.trim() };
+    }
+    if (CONFORMAL_KINDS.has(model.kind)) {
+      // No validation rows to calibrate on (e.g. a model trained before 2026-11-29, or no validation split).
+      const fallback = interval(model, X, level, enabled);
+      return fallback.lower ? { ...fallback, method:`${fallback.method} (uncalibrated)`, note:`No validation rows to calibrate on. ${fallback.note || ''}`.trim() } : fallback;
     }
     return interval(model, X, level, enabled);
   };

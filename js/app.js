@@ -1318,7 +1318,7 @@
       if (uncertaintyEnabled && conformalModels.includes(modelType) && transformed.validation.X.length) {
         MLCore.conformalCalibrate(model, transformed.validation.X, yTransformed.validation);
       }
-      if (uncertaintyEnabled && modelType === 'ridge' && !model.conformal) {
+      if (uncertaintyEnabled && modelType === 'ridge' && (!model.conformal || MLCore.conformalHalfWidth(model, intervalLevel) == null)) {
         model = await MLCore.attachBootstrapUncertainty(model, transformed.training.X, yTransformed.training, Number(els.bootstrapSamples.value)||30, Number(els.randomSeed.value)||42,
           (p,m) => reportProgress(.58 + p*.17, m), isCancelled);
       }

@@ -130,6 +130,11 @@
         note: 'This model was saved by an earlier version with a stabilised fit; retrain it to obtain prediction intervals.' };
     }
     const result = previous.predictWithIntervals(model.base, Z, intervalLevel);
+    if (!Array.isArray(model.aliasedTerms)) {
+      // Saved before 2026-11-29: duplicated terms were not detected, which can make intervals far too wide.
+      return { ...result, method: 'Analytical polynomial-regression prediction interval (saved by an earlier version)',
+        note: 'Retrain this model: earlier versions did not detect duplicated terms, which can make these intervals far too wide.' };
+    }
     const dropped = model.aliasedTerms && model.aliasedTerms.length ? `; ${model.aliasedTerms.length} aliased term(s) dropped` : '';
     return { ...result, method: 'Analytical polynomial-regression prediction interval',
       note: `${model.terms.length} terms, Student-t with ${model.base.degreesOfFreedom} residual degrees of freedom${dropped}; assumes independent, constant-variance normal errors` };

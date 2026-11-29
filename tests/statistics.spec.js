@@ -127,6 +127,19 @@ test.describe('B1/B3. Polynomial response surface', () => {
   });
 });
 
+test.describe('B3. Polynomial models saved by an earlier version', () => {
+  test('their intervals are flagged: duplicated terms were not detected then', async ({ page }) => {
+    await ready(page);
+    const method = await page.evaluate(async () => {
+      const ML = window.MLCore, X = [], y = []; for (let i = 0; i < 40; i++) { const a = (i % 7) / 3 - 1, b = (i % 5) / 2 - 1; X.push([a, b]); y.push(1 + a + b * b); }
+      const m = await ML.trainModel('polynomial', X, y, { degree: 2, interactions: true }, 0);
+      const old = JSON.parse(JSON.stringify(m)); delete old.aliasedTerms;   // as saved by 2026.11.0
+      return ML.predictWithIntervals(old, [[0, 0]], 0.95, true).method;
+    });
+    expect(method).toMatch(/earlier version/);
+  });
+});
+
 test.describe('B4. Neural-network cross-validation never early-stops on the held-out fold', () => {
   test('no held-out row is used for early stopping', async ({ page }) => {
     await ready(page);

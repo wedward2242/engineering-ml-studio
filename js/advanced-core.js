@@ -157,7 +157,7 @@
     return { L, alphaR, yMean, s2, nll, jitterUsed, n };
   }
 
-  function estimateHyperparameters(X, y, params, seed, steps, cancelCheck) {
+  async function estimateHyperparameters(X, y, params, seed, steps, cancelCheck) {
     const kernel = params.kernel || 'rbf', hasLength = kernel !== 'linear', jitter = Math.max(1e-12, Number(params.jitter) || 1e-8);
     const idx = X.length > HP_SUBSET ? ML.shuffle(Array.from({ length: X.length }, (_, i) => i), ML.mulberry32(seed + 4243)).slice(0, HP_SUBSET) : null;
     const Xh = idx ? idx.map(i => X[i]) : X, yh = idx ? idx.map(i => y[i]) : y;
@@ -171,11 +171,14 @@
     for (const logL of hasLength ? grid(LL[0], LL[1], 7) : [0]) for (const logG of grid(LG[0], LG[1], 7)) {
       if (cancelCheck && cancelCheck()) throw new Error('Training cancelled.');
       const nll = evaluate(logL, logG); if (nll < best.nll) best = { logL, logG, nll };
+      await delay();   // keep the page responsive
     }
     history.push({ iteration: 0, negativeLogMarginalLikelihood: best.nll, lengthScale: Math.exp(best.logL), noiseToSignal: Math.exp(best.logG) });
     // Pattern search around the best grid point, halving the step when no neighbour improves.
     let step = (LG[1] - LG[0]) / 6;
     for (let iteration = 1; iteration <= Math.max(1, steps) * 3 && step > 0.02; iteration++) {
+      if (cancelCheck && cancelCheck()) throw new Error('Training cancelled.');
+      await delay();
       let improved = false;
       const moves = hasLength ? [[step, 0], [-step, 0], [0, step], [0, -step]] : [[0, step], [0, -step]];
       for (const [dL, dG] of moves) {
@@ -201,7 +204,7 @@
     let lengthScale = Math.max(1e-6, Number(params.lengthScale) || 1), noiseToSignal, history, estimated = steps > 0, hpRows = 0;
     if (estimated) {
       if (progress) progress(0.1, 'GP hyperparameters: maximising the marginal likelihood');
-      const est = estimateHyperparameters(Xs, ys, params, seed, steps, cancelCheck);
+      const est = await estimateHyperparameters(Xs, ys, params, seed, steps, cancelCheck);
       lengthScale = est.lengthScale; noiseToSignal = est.noiseToSignal; history = est.history; hpRows = est.rowsUsed;
       await delay();
     } else {

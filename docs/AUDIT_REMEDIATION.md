@@ -15,6 +15,7 @@ Status: **open** · **fixed** (fix and regression test merged or in an open PR) 
 |---|---|---|---|
 | 2026-11-29 | Workstream A (PR #17), round 1 | independent reviewer | REJECT: A5 wording incomplete (MAJOR); signer name spoofable, one vacuous test assertion, translations (MINOR) |
 | 2026-11-29 | Workstream A, round 2 (targeted re-check) | same reviewer | **ACCEPT WITH LIMITATIONS**: findings resolved; translations recorded as limitation A12; the reviewer could not run Playwright (tool guard), so test results are the implementer's |
+| 2026-11-29 | Workstream B (PR #18) | independent reviewer | **ACCEPT WITH LIMITATIONS**: no CRITICAL or MAJOR; core results reproduced independently (GP NLL and predictive SD equal to scikit-learn to 1e-6; conformal coverage over 40 splits 0.962–0.968; quantile within 1.0001 of the LP optimum on 5 datasets; 2026.11.0 models load and predict). Seven MINOR findings fixed: quantile stopping rule (false non-convergence warning), ridge fallback with few validation rows and consistent "uncalibrated" labels, survey explanation corrected, stale tree card, old polynomial models flagged, GP search yields and can be cancelled. Disclosed: validation rows serve tuning and calibration |
 
 ## Findings
 
@@ -76,7 +77,8 @@ Test-set coverage of nominal 95% intervals through the real Project-mode pipelin
 | GP | native, marginal likelihood | 0.95 | 0.95 | 0.94 | 0.94 | 0.94 | **0.01–0.18** |
 | ANN | split-conformal | 0.94 | 0.94 | 0.95 | 0.93 | 0.94 | **0.99–1.00** (too wide) |
 
-The lowest cells (boosting 0.88 and tree 0.90 on pipe) lie about 2–3 standard deviations below 0.95,
-consistent with calibration on 75 validation rows (per-draw coverage SD ≈ 0.025) and with boosting's
-use of the validation rows for early stopping, which makes its conformal residuals slightly optimistic
-(disclosed in the user guide, Appendix A).
+The lowest cells (boosting 0.88 and tree 0.90 on pipe) lie about 2–3 standard deviations below 0.95.
+They are calibration noise: each cell rests on two seeds with 75 validation rows each (per-draw coverage
+SD ≈ 0.025). The independent B review repeated it over 40 random 350/75/75 splits of the pipe data and
+found boosting 0.962, tree 0.968 and kNN 0.964 against the expected 0.961. (Gradient boosting does not
+early-stop on the validation rows; it uses them only for its training history.)
