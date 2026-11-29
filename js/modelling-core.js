@@ -236,7 +236,7 @@
   // and is inserted after any entries with an equal distance. Results are therefore bit-identical
   // (tests/training-gate.spec.js).
   function nearest(model, row) {
-    const X = model.Xtrain, k = Math.min(model.params.k, X.length), power = model.params.distancePower;
+    const X = model.Xtrain, k = Math.max(0, Math.floor(Math.min(Number(model.params.k) || 0, X.length))), power = model.params.distancePower;
     const bestD = new Float64Array(k), bestI = new Int32Array(k); let count = 0;
     for (let i = 0; i < X.length; i++) {
       const d = distance(X[i], row, power);

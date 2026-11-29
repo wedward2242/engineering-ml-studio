@@ -199,7 +199,15 @@
     if (next === 'prediction') $('step-predict').scrollIntoView({behavior:'smooth'});
   }
 
+  // While training runs (in the worker, the page stays usable), loading other data would mix two
+  // datasets in one result (D3b review).
+  function blockedByTraining() {
+    if (!state.activeJob) return false;
+    alertUser('Training is running. Wait for it to finish, or press Cancel, before loading another file.', 'warning');
+    return true;
+  }
   async function loadCsvFile(file) {
+    if (blockedByTraining()) return;
     clearAlerts();
     try {
       global.LRSSecurity.validateCsvFile(file);
@@ -524,6 +532,7 @@
   }
 
   async function loadApprovedPackageFile(file) {
+    if (blockedByTraining()) return;
     clearAlerts();
     try {
       global.LRSSecurity.validateJsonFile(file);
@@ -1248,9 +1257,6 @@
     if (state.selectedFeatures.has(state.target)) throw new Error('The target column cannot also be an input feature.');
   }
 
-  function ensureTransformedSets(sets) {
-    for (const [name, set] of Object.entries(sets)) if (!set.X.length) throw new Error(`No ${name} rows remain after preprocessing. Adjust the missing-value rules or split.`);
-  }
 
   async function trainAndEvaluate(options = {}) {
     const batchMode = Boolean(options.batchMode);
@@ -1291,21 +1297,26 @@
         skipCrossValidation: Boolean(options.skipCrossValidation),
         storeCombinationReference: Boolean(els.storeCombinationReference && els.storeCombinationReference.checked)
       };
+      // Everything the artifact records about the data and the form is captured now: the page stays
+      // usable while the worker trains (D3b review).
+      const captured = { fileName: state.fileName || null, rowCount: state.rows.length, columnCount: state.headers.length,
+        target: state.target, rows: state.rows, headers: state.headers, profiles: state.profiles,
+        criteria: getAcceptanceCriteria(), groupColumn: els.validationGroup.value || null };
       const result = await runTrainingJob(job, { progress: reportProgress, isCancelled });
       if (isCancelled()) throw new Error('Training cancelled.');
       result.warnings.forEach(message => alertUser(message, 'warning'));
       const { evaluation, diagnosticData, crossValidation } = result;
       const splitSummary = Object.fromEntries(['training','validation','test'].map(name => [name, split[name].length]));
       const dataset = {
-        fileName: state.fileName || null,
-        rowCount: state.rows.length,
-        columnCount: state.headers.length,
+        fileName: captured.fileName,
+        rowCount: captured.rowCount,
+        columnCount: captured.columnCount,
         fingerprint: datasetFingerprint && datasetFingerprint.value ? datasetFingerprint : null
       };
       jobHandle.complete({ modelType, testRmse:evaluation.test.pointMetrics.rmse, splitSummary });
       const artifact = {
         artifactType:'local-regression-model', schemaVersion:global.LRSPlatform.schemas.model, appVersion:APP_VERSION, createdAt:new Date().toISOString(),
-        originalCsvIncluded:false, dataset, target:state.target, targetTransform:result.targetTransform, selectedFeatures, preprocessor:result.preprocessor,
+        originalCsvIncluded:false, dataset, target:captured.target, targetTransform:result.targetTransform, selectedFeatures, preprocessor:result.preprocessor,
         modelType, modelCapabilities:global.LRSPlatform.getModelDefinition(modelType).capabilities,
         modelParameters:result.modelParameters, model:result.model,
         tuning:{ ...tuningConfig, ...result.tuning },
@@ -1315,7 +1326,7 @@
           mcPasses:result.uncertainty.mcPasses,
           ensembleSize:result.uncertainty.ensembleSize },
         evaluation:{ ...evaluation, crossValidation }, diagnosticData,
-        validation:{ dataQuality:result.dataQuality, criteria:getAcceptanceCriteria(), groupColumn:els.validationGroup.value||null, acceptance:null },
+        validation:{ dataQuality:result.dataQuality, criteria:captured.criteria, groupColumn:captured.groupColumn, acceptance:null },
         approval:global.LRSApproval.normalizeApproval(null),
         monitoring:{records:[],latest:null,rules:null,revalidation:null},
         governance:{lifecycleStatus:'draft',changeAssessments:[],revalidationTriggers:[]},
@@ -1409,7 +1420,13 @@
       } catch (error) {
         if (hooks.isCancelled()) throw new Error('Training cancelled.');
         if (error.workerKind !== 'infrastructure') throw error;
-        // The worker could not do the job: say so, and run it here instead.
+        if (error.workerTimeout) {
+          // Do not re-run an hour-long job on the page: stop the worker and report it.
+          restartWorker();
+          throw new Error('Training stopped after 60 minutes. Use fewer rows, or a faster model.');
+        }
+        // The worker could not do the job: say so, run it here instead, and start a fresh worker for later jobs.
+        restartWorker();
         alertUser(`Training ran on the main page because the background worker failed (${error.message}). The page may not respond until it finishes.`, 'warning');
       } finally {
         clearInterval(watcher);
@@ -1964,6 +1981,7 @@
   }
 
   async function loadProjectFile(file) {
+    if (blockedByTraining()) return;
     clearAlerts();
     try {
       global.LRSSecurity.validateJsonFile(file); const parsedProject=JSON.parse(await file.text()); global.LRSSecurity.validateArtifactEnvelope(parsedProject,['local-regression-project']);
@@ -1987,6 +2005,7 @@
   }
 
   async function loadModelFile(file) {
+    if (blockedByTraining()) return;
     clearAlerts();
     try {
       global.LRSSecurity.validateJsonFile(file); const parsedModel=JSON.parse(await file.text()); global.LRSSecurity.validateArtifactEnvelope(parsedModel,['local-regression-model']);

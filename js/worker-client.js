@@ -55,7 +55,7 @@
         const timer = setTimeout(() => {
           this.pending.delete(requestId);
           this.cancel(requestId);
-          reject(infrastructureError(`Worker operation timed out: ${type}`));
+          const error = infrastructureError(`Worker operation timed out: ${type}`); error.workerTimeout = true; reject(error);
         }, Number(timeoutMs) || 15000);
         this.pending.set(requestId, { resolve, reject, onProgress, timer });
         try { this.worker.postMessage({ type, requestId, payload: payload || {} }); }

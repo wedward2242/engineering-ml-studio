@@ -56,8 +56,8 @@ test.describe('D3b: training in a background worker', () => {
     const worker = await probeWhileTraining(page);
     await expect(page.locator('#metricsTable tbody tr').first()).toBeVisible({ timeout: 180_000 });
     expect(await page.evaluate(() => window.LocalRegressionApp.state.lastTrainingRunner)).toBe('worker');
-    expect(workerClick).toBeLessThan(500);
-    expect(worker.duringCompute).toBeLessThan(500);
+    expect(workerClick).toBeLessThan(1000);
+    expect(worker.duringCompute).toBeLessThan(1000);
 
     await setup(page, '/?localOnly=1&trainingWorker=0', BIG, 'y', 'knn');
     t = Date.now(); await page.click('#trainBtn'); const mainClick = Date.now() - t;
@@ -127,5 +127,29 @@ test.describe('D3b: training in a background worker', () => {
     await page.click('#trainBtn');
     await expect(page.locator('#alertRegion')).toContainText('training rows', { timeout: 30_000 });
     await expect(page.locator('#alertRegion')).not.toContainText('background worker failed');
+    expect(await page.evaluate(() => window.LocalRegressionApp.state.lastTrainingRunner)).toBeNull();   // nothing re-ran on the page
+  });
+
+  test('if the worker cannot load its scripts, the job runs on the page with a notice', async ({ page }) => {
+    test.setTimeout(120_000);
+    const pipe = path.join(__dirname, '..', 'examples', 'pipe_pressure_drop_sample.csv');
+    await setup(page, '/?localOnly=1', pipe, 'pressure_drop_kpa', 'linear');
+    // The page has its scripts already; the worker fetches the engine on its first job — make that fail.
+    await page.route('**/js/ml-core.js*', route => route.abort());
+    await page.click('#trainBtn');
+    await expect(page.locator('#metricsTable tbody tr').first()).toBeVisible({ timeout: 60_000 });
+    expect(await page.evaluate(() => window.LocalRegressionApp.state.lastTrainingRunner)).toBe('main');
+    await expect(page.locator('#alertRegion')).toContainText('background worker failed');
+  });
+
+  test('loading another file while training runs is refused', async ({ page }) => {
+    test.setTimeout(180_000);
+    await setup(page, '/?localOnly=1', BIG, 'y', 'knn');
+    await page.click('#trainBtn');
+    await page.waitForTimeout(800);
+    await page.setInputFiles('#csvFile', path.join(__dirname, '..', 'examples', 'pipe_pressure_drop_sample.csv'));
+    await expect(page.locator('#alertRegion')).toContainText('Training is running');
+    await expect(page.locator('#metricsTable tbody tr').first()).toBeVisible({ timeout: 180_000 });
+    expect(await page.evaluate(() => window.LocalRegressionApp.state.artifact.dataset.rowCount)).toBe(10000);
   });
 });

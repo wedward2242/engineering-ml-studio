@@ -159,12 +159,16 @@ If profiling shows most of the overhead is rendering, fixing that (e.g. downsamp
 
 ## D3b implementation and results (2026-11-29)
 
-Implemented as proposed, with the job — not `trainModel` — as the worker boundary:
+Implemented with the job — not `trainModel` — as the worker boundary. One deviation: all models moved to the worker
+in one commit rather than model by model; the gate below, which covers every model and both execution paths, is what
+made that safe.
 
-- **Gate first.** `tests/training-gate.spec.js` trains 17 cases (all 12 models with intervals, cross-validation,
-  a grid search, a log target transform, the combination check, categorical inputs) and compares every metric,
-  prediction and interval bound with a baseline recorded from the pre-refactor main-thread code. It runs every case
-  through the worker and through the main-thread fallback: **34/34 bit-identical**.
+- **Gate first.** `tests/training-gate.spec.js` trains 23 cases (all 12 models with intervals; cross-validation;
+  grid, random and Latin-hypercube tuning; GP auto-subset; the ridge bootstrap path; source-grouped and time-ordered
+  splits; a log target transform; the combination check; categorical inputs) and compares every metric, prediction,
+  interval bound, tuning trial and data-quality finding with a baseline recorded from the pre-refactor commit
+  (af94820), with non-finite numbers kept distinct. Every case runs through the worker and through the main-thread
+  fallback: **46/46 bit-identical**.
 - **Profiling first** (10k × 30, linear regression, 4.3 s): about half of the model-independent time is rendering
   (Plotly ~1.1 s, DOM updates ~1 s), which a worker cannot remove; the computational part (~0.9 s, mostly the
   data-quality summary) moved into the job.
@@ -182,7 +186,9 @@ Implemented as proposed, with the job — not `trainModel` — as the worker bou
 
 ### Table 3 — default Project-mode Train click at 10k rows × 30, before and after
 
-Same machine as tables 1–2 (Intel Core i9-10980XE, headless Chromium 131), one run per cell. *Unresponsive* is
+Same machine as tables 1–2 (Intel Core i9-10980XE, headless Chromium 131), **one run per cell**: totals vary by
+a second or two between runs (see table 4), so read the columns, not single cells. Polynomial and GP were not
+measured (GP is limited to 2,000 rows). *Unresponsive* is
 the longest time the page took to answer a probe sent every ~50 ms, including the Train click itself.
 
 | Model | Main thread: total | Main thread: longest unresponsive | Worker: total | Worker: longest unresponsive |
@@ -200,12 +206,30 @@ the longest time the page took to answer a probe sent every ~50 ms, including th
 
 - With the worker, **no model leaves the page unresponsive for more than about 1.8 s**; what remains is drawing the
   results (plots and tables) on the main thread — a presentation task, not D3b.
-- Copying the job in and the result out costs about **0.3–0.4 s** (measured: request time minus compute time in the
-  worker), small against the jobs.
-- Compute time in the worker against the main thread, two runs each: random forest 4.1 s vs 4.7–5.0 s; gradient
-  boosting 16.8–17.5 s vs 14.8–15.1 s (about 15% slower in the worker). Transfer and yields (about 40 × 4 ms)
-  do not explain the gradient-boosting difference; the cause is not established.
-- Tests: `tests/worker-training.spec.js` — the page answers within 0.5 s during a 10k-row kNN job in the worker
-  (and is blocked for over 1.5 s on the main thread), progress is reported, Cancel stops a job within 3 s and the
-  restarted worker trains the next job, the main-thread fallback gives the same result without Web Workers, and a
-  genuine training error is not retried.
+- In table 3 the forest and gradient-boosting totals look 27–38% slower in the worker. Table 4 separates compute
+  from the rest with repeated runs: the forest is in fact *faster* in the worker (the table 3 cell is single-run
+  variation); gradient boosting is consistently about 15% slower. Transfer and yields (about 40 × 4 ms) do not
+  explain the gradient-boosting difference; the cause is not established.
+
+### Table 4 — compute time and transfer, 10k rows × 30, repeated runs
+
+Compute = time inside `computeTraining`; request = from posting the job to receiving the result (worker only), so
+request − compute is the cost of copying the job in and the result out.
+
+| Model | Main thread: compute | Worker: compute | Worker: request | Transfer |
+|---|---:|---:|---:|---:|
+| `linear` | — | 1.08 s | 1.37 s | 0.29 s |
+| `forest` (2 runs) | 4.98 s, 4.74 s | 4.11 s, 4.08 s | 4.44 s, 4.41 s | 0.33 s |
+| `gboost` (2 runs) | 15.07 s, 14.85 s | 16.84 s, 17.53 s | 17.18 s, 18.03 s | 0.34–0.50 s |
+
+- Since the review, the timing is recorded on every run (`state.lastTrainingTiming`).
+- Tests: `tests/worker-training.spec.js` — the page answers within 1 s during a 10k-row kNN job in the worker (and
+  is blocked for over 1.5 s on the main thread), progress is reported, Cancel stops a job within 3 s and the restarted
+  worker trains the next job, the fallback gives the same result without Web Workers and when the worker cannot load
+  its scripts, a genuine training error is not retried, and loading another file during training is refused.
+- After the independent review (ACCEPT WITH LIMITATIONS, all findings minor): the artifact records the dataset and
+  form as captured at the click, loading files is blocked while training runs, a timeout restarts the worker and is
+  reported instead of re-running the job on the page, a fresh worker is started after any worker failure, stage
+  changes are always reported, late cancel messages are ignored, and kNN treats an invalid k safely.
+- Cancellation within about a second applies to the worker; on the main-thread fallback a job stops at its next
+  pause, as before D3b.

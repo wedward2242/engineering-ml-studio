@@ -8,10 +8,11 @@ release version, so files from earlier releases keep opening. Release process: `
 
 ### Training in the background (WORKPLAN D3b)
 - Training now runs in a background worker: the page stays usable while a model trains, progress is shown, and
-  *Cancel* stops any model within about a second. At 10,000 rows no model leaves the page unresponsive for more
-  than about 2 seconds (drawing the results); before, linear regression froze it for 3.5 s and k-nearest
-  neighbours for over 7 s. Results are bit-identical to before (tests/training-gate.spec.js), and the app falls
-  back to training on the page if the worker cannot be used.
+  *Cancel* stops any model within about a second. In our measurements (10,000 rows, a fast desktop, one run per
+  model) no model left the page unresponsive for more than about 2 seconds — the time to draw the results —
+  where before linear regression froze it for 3.5 s and k-nearest neighbours for over 7 s; slower computers take
+  longer. Results are bit-identical to before (tests/training-gate.spec.js). If the worker cannot be used the app
+  trains on the page, as before, and says so; you cannot load another file while training runs.
 - k-nearest neighbours predicts about five times faster (a 10,000-row Train click: 46 s → 9 s), with identical
   results.
 
