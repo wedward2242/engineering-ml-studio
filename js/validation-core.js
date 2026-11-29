@@ -141,7 +141,70 @@
     return {version:VERSION,evaluatedAt:new Date().toISOString(),overall,criteria:c,groupColumn:groupColumn||null,groupPerformance:groups,outcomes};
   }
 
-  function assessApplicability(rows, preprocessor) {
+  // ---- Combination check (opt-in; decided by Wei Wang 2026-11-29, WORKPLAN §8) -------------------
+  // The per-input range check cannot see new COMBINATIONS of conditions. This check keeps a reference
+  // sample of training rows (numeric inputs only) inside the model, and flags a new row whose nearest
+  // reference row is further away than 95% of the reference rows are from their own nearest neighbour
+  // (leave-one-out, after removing duplicate rows). This is calibrated on the training rows themselves,
+  // not on the validation rows: under a grouped split the validation rows come from new groups, and a
+  // threshold set by them would hide exactly the new combinations the check is for (independent review,
+  // 2026-11-29). Inputs positive on every training row are compared on a log scale; all inputs are
+  // standardised by the training rows. Rows with a missing numeric input are not assessed; categorical
+  // inputs are not used.
+  // It stores training rows, so it is OFF unless the user switches it on, and the app says so.
+  const REFERENCE_MAX_ROWS=2000, REFERENCE_LEVEL=0.95;
+  function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+  function referenceVector(reference,row){
+    const v=[];
+    for(let j=0;j<reference.features.length;j++){let x=toNumber(row[reference.features[j]]);if(!Number.isFinite(x))return null;if(reference.log[j]){if(!(x>0))return null;x=Math.log(x);}v.push((x-reference.mean[j])/reference.sd[j]);}
+    return v;
+  }
+  // Standardised reference rows, cached outside the stored object so they are never saved with it.
+  const standardisedCache=new WeakMap();
+  function standardised(reference){
+    let Z=standardisedCache.get(reference);
+    if(!Z){Z=reference.rows.map(r=>referenceVector(reference,Object.fromEntries(reference.features.map((f,j)=>[f,r[j]]))));standardisedCache.set(reference,Z);}
+    return Z;
+  }
+  function nearestDistance(reference,z,skip){
+    let best=Infinity;const Z=standardised(reference);
+    for(let i=0;i<Z.length;i++){if(i===skip)continue;let d=0;const zi=Z[i];for(let j=0;j<z.length;j++){const e=z[j]-zi[j];d+=e*e;if(d>=best)break;}if(d<best)best=d;}
+    return Math.sqrt(best);
+  }
+  function quantileOf(values,q){const v=values.filter(Number.isFinite).sort((a,b)=>a-b);if(!v.length)return NaN;const k=Math.min(v.length-1,Math.ceil(q*v.length)-1);return v[Math.max(0,k)];}
+  function buildCombinationReference(trainingRows,validationRows,preprocessor,seed){
+    const features=((preprocessor&&preprocessor.features)||[]).filter(f=>f.type==='numeric').map(f=>f.name);
+    if(!features.length)return {version:1,unavailable:'the model has no numeric inputs'};
+    const complete=(trainingRows||[]).filter(r=>features.every(f=>Number.isFinite(toNumber(r[f]))));
+    if(complete.length<20)return {version:1,unavailable:`only ${complete.length} training rows have every numeric input (at least 20 are needed)`};
+    const log=features.map(f=>complete.every(r=>toNumber(r[f])>0));
+    const t=complete.map(r=>features.map((f,j)=>log[j]?Math.log(toNumber(r[f])):toNumber(r[f])));
+    const mean=features.map((_,j)=>t.reduce((s,v)=>s+v[j],0)/t.length);
+    const sd=features.map((_,j)=>{const v=Math.sqrt(t.reduce((s,x)=>s+(x[j]-mean[j])**2,0)/t.length);return v>1e-12?v:1;});
+    const rng=mulberry(Number(seed)||42);const order=complete.map((_,i)=>i);
+    for(let i=order.length-1;i>0;i--){const k=Math.floor(rng()*(i+1));[order[i],order[k]]=[order[k],order[i]];}
+    // Distinct rows only: repeated conditions (common in designed experiments) would otherwise give
+    // leave-one-out distances of (nearly) zero and a threshold of (nearly) zero. Rows within 0.001
+    // standard deviations of each other on every input count as repeats, so slightly different measured
+    // values of the same nominal condition are merged too (independent review, round 2).
+    const seen=new Set(),keep=[];
+    for(const i of order){const key=t[i].map((v,j)=>Math.round((v-mean[j])/sd[j]*1000)).join('|');if(seen.has(key))continue;seen.add(key);keep.push(i);if(keep.length>=REFERENCE_MAX_ROWS)break;}
+    keep.sort((a,b)=>a-b);
+    if(keep.length<20)return {version:1,unavailable:`only ${keep.length} distinct training rows (at least 20 are needed)`};
+    const reference={version:2,features,log,mean,sd,rows:keep.map(i=>features.map(f=>toNumber(complete[i][f]))),level:REFERENCE_LEVEL,trainingRows:complete.length,createdAt:new Date().toISOString()};
+    reference.threshold=quantileOf(standardised(reference).map((z,i)=>nearestDistance(reference,z,i)),REFERENCE_LEVEL);
+    reference.calibration=`leave-one-out within ${keep.length} distinct training rows`;
+    return reference;
+  }
+  function combinationIssue(reference,row){
+    if(!reference||!Array.isArray(reference.rows)||!reference.rows.length||!Number.isFinite(reference.threshold))return null;
+    const z=referenceVector(reference,row);if(!z)return null;
+    const d=nearestDistance(reference,z,-1);
+    if(!(d>reference.threshold))return null;
+    return {severity:'warning',code:'new_combination',feature:null,message:`This combination of inputs is new: it is further from every training row than ${Math.round(100*(reference.level||0.95))}% of training rows are from each other (distance ${d.toFixed(2)}, threshold ${reference.threshold.toFixed(2)}). Each input may still be inside its range.`};
+  }
+
+  function assessApplicability(rows, preprocessor, reference) {
     const features=preprocessor&&preprocessor.features || [];
     return (rows||[]).map((row,index)=>{
       const issues=[]; let rank=0;
@@ -169,17 +232,20 @@
           }
         }
       }
+      const combination=combinationIssue(reference,row);
+      if(combination){issues.push(combination);rank=Math.max(rank,2);}
       const status=rank>=3?'outside-domain':rank===2?'warning':rank===1?'near-boundary':'within-domain';
-      return {rowIndex:index,status,issueCount:issues.length,issues};
+      return {rowIndex:index,status,issueCount:issues.length,issues,newCombination:Boolean(combination)};
     });
   }
 
   function summariseApplicability(assessments, includedIndices) {
     const include=includedIndices?new Set(includedIndices):null;
     const counts={'within-domain':0,'near-boundary':0,'warning':0,'outside-domain':0,dropped:0};
-    for (const item of assessments||[]) { if(include && !include.has(item.rowIndex)){counts.dropped++;continue;} counts[item.status]=(counts[item.status]||0)+1; }
-    return {version:VERSION,counts,totalIncluded:Object.entries(counts).filter(([key])=>key!=='dropped').reduce((sum,[,value])=>sum+value,0)};
+    let newCombinations=0;
+    for (const item of assessments||[]) { if(include && !include.has(item.rowIndex)){counts.dropped++;continue;} counts[item.status]=(counts[item.status]||0)+1; if(item.newCombination)newCombinations++; }
+    return {version:VERSION,counts,newCombinations,totalIncluded:Object.entries(counts).filter(([key])=>key!=='dropped').reduce((sum,[,value])=>sum+value,0)};
   }
 
-  global.LRSValidation=Object.freeze({version:VERSION,analyseDataQuality,groupPerformance,evaluateAcceptance,assessApplicability,summariseApplicability,pointMetrics,clone});
+  global.LRSValidation=Object.freeze({version:VERSION,analyseDataQuality,groupPerformance,evaluateAcceptance,assessApplicability,summariseApplicability,buildCombinationReference,pointMetrics,clone});
 })(typeof window !== 'undefined' ? window : globalThis);

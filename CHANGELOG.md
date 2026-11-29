@@ -67,6 +67,9 @@ Each change is checked against a trusted reference (NumPy/SciPy, scikit-learn) a
 - The public site is deployed only after the tests pass; CI runs on Node 22.
 - Contributor documents: current status in `docs/WORKPLAN.md`, historical documents marked, index in `docs/README.md`.
 - *Report issue / Feedback* in the footer now opens this project's GitHub issues.
+- **Combination check (opt-in).** A new stage 4 setting, off by default, lets stage 6 flag rows whose combination of
+  conditions is new even when every input is inside its range. It keeps a reference sample of up to 2,000 training
+  rows inside the model — so in every file that contains the model — and says so where you switch it on.
 
 ## 2026.11.0 — first Engineering ML Studio release
 

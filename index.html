@@ -937,6 +937,7 @@ jupyter lab notebooks/pipe_pressure_drop.ipynb</code></pre>
           <h3 class="step-heading"><span class="step-badge">2</span> Prediction uncertainty</h3>
           <div class="form-grid three">
             <label class="toggle-card"><input id="enableUncertainty" type="checkbox" checked><span><strong>Estimate prediction intervals</strong><small>The method depends on the selected model and is labelled in results.</small></span></label>
+            <label class="toggle-card"><input id="storeCombinationReference" type="checkbox"><span><strong>Check predictions for new combinations of conditions (stores training rows)</strong><small id="combinationNotice">Off unless you switch it on. Stage 6 normally checks each input against its training range, which cannot see a <em>combination</em> of conditions the data never covered. With this on, the model keeps a <strong>reference sample of up to 2,000 training rows</strong> (their numeric input values, not the target) and flags new rows that are further from all of them than 95% of training rows are from each other — about 5% of ordinary new rows are flagged too. The sample is saved inside the model, so it is in project files, model files, approved packages and recovery copies: <strong>anyone you share those files with can read these training rows.</strong> To remove it, switch this off and retrain, then delete earlier experiments that kept it; files already shared cannot be recalled. Leave it off for confidential data you will share. Takes effect when you train.</small></span></label>
             <label>Requested interval coverage
               <select id="intervalLevel"><option value="0.8">80%</option><option value="0.9">90%</option><option value="0.95" selected>95%</option><option value="0.99">99%</option></select>
             </label>
@@ -1111,7 +1112,7 @@ jupyter lab notebooks/pipe_pressure_drop.ipynb</code></pre>
               <button id="downloadProjectBtn" class="button secondary" type="button">Save project</button>
               <button id="downloadAllPlotsBtn" class="button secondary" type="button">Download all plots</button>
             </div>
-            <p class="fine-print"><strong>The project file contains your data in another form.</strong> It is not a copy of your CSV, but besides the configuration and fitted models it keeps, for every row, the values of the inputs and target you used, with predictions and residuals. Store and share it as you would the data.</p>
+            <p class="fine-print"><strong>The project file contains your data in another form.</strong> It is not a copy of your CSV, but besides the configuration and fitted models it keeps, for every row, the values of the inputs and target you used, with predictions and residuals. Store and share it as you would the data. If the combination check is on (stage 4), model files and approved packages also contain its reference sample of up to 2,000 training rows.</p>
           
           </div>
         </details>

@@ -50,6 +50,16 @@ Release 2026.11.0 saved this copy automatically. If such a copy is still in your
 application says so when it opens and offers to restore or delete it; it is not deleted silently,
 because it may hold work you want back.
 
+## Combination check (off unless you switch it on)
+
+Stage 6 checks each input of a new row against its training range. To also catch new *combinations* of
+conditions, you can switch on *Check predictions for new combinations of conditions* in stage 4 before
+training. The model then keeps a **reference sample of up to 2,000 training rows** — the numeric input values,
+not the target — and compares new rows with it. The sample is part of the model: it is saved in project files,
+model files, approved packages and recovery copies, so anyone you share those files with can read those
+training rows. It is off by default. To remove it, switch it off and retrain, then delete earlier experiments that still
+carry it; files already shared cannot be recalled.
+
 ## Files you download
 
 Files are written only when you ask.
@@ -57,7 +67,7 @@ Files are written only when you ask.
 | File | Contains your data rows? |
 |---|---|
 | Project (`.mlproject`) | **Yes.** Like a recovery copy, it keeps every row's values for the inputs and target you used, with predictions and residuals. |
-| Model (`.mlmodel`) and approved package (`.mlpredict`) | Per-row results are removed. A k-nearest-neighbours or Gaussian-process model still contains training rows; models with calibrated (split-conformal) intervals hold the sorted sizes of their validation errors, without the rows they came from; an approved package also holds three example input rows used as self-tests. |
+| Model (`.mlmodel`) and approved package (`.mlpredict`) | Per-row results are removed. A k-nearest-neighbours or Gaussian-process model still contains training rows; models with calibrated (split-conformal) intervals hold the sorted sizes of their validation errors, without the rows they came from; an approved package also holds three example input rows used as self-tests. **If you switch on the combination check (stage 4), every one of these files also contains a reference sample of up to 2,000 training rows (their numeric input values).** |
 | Reports and CSV exports | What the export shows: for example predictions for the rows you uploaded. |
 
 All of them can also reveal information through feature names, value ranges, categories,

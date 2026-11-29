@@ -92,5 +92,4 @@ Engineering ML Studio is led and maintained by Wei Wang at the Science and Techn
 
 Its modelling engine builds on Local Regression Studio by Yu Duan, used under the MIT licence; those
 notices are kept in [`LICENSES.txt`](LICENSES.txt) and [`NOTICE.md`](NOTICE.md). The critical heat flux data
-come from the U.S. Nuclear Regulatory Commission CHF database (CC0-1.0), as distributed with the AI4NTH
-Summer School.
+come from the U.S. Nuclear Regulatory Commission CHF database (CC0-1.0).
