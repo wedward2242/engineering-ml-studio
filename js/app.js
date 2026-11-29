@@ -1323,6 +1323,9 @@
           (p,m) => reportProgress(.58 + p*.17, m), isCancelled);
       }
       if (isCancelled()) throw new Error('Training cancelled.');
+      // Iterative fits that stopped at their iteration limit say so (audit B10).
+      const fits = model.kind === 'quantile' ? [model.lowerModel, model.centerModel, model.upperModel] : [model];
+      if (fits.some(fit => fit && fit.converged === false)) alertUser(`${adapter.label} stopped at its iteration limit before converging, so its coefficients may be inaccurate. Increase the maximum iterations, or check for nearly duplicate inputs.`, 'warning');
       reportProgress(.76, 'Calculating point and interval diagnostics…');
       const evaluation = {}, diagnosticData = {}; let uncertaintyMethod = 'Disabled'; let uncertaintyNote = '';
       for (const name of ['training','validation','test']) {

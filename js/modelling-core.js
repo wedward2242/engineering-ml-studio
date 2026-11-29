@@ -52,6 +52,8 @@
     const tolerance = Math.max(1e-10, Number(params.tolerance) || 1e-6);
     const { Z, means, scales } = standardizeMatrix(X);
     const yMean = ML.mean(y), yc = y.map(value => value - yMean), n = X.length, p = X[0].length;
+    // Stopping tolerance relative to the target's spread, so convergence does not depend on its units.
+    const toleranceScaled = tolerance * (Math.sqrt(ML.variance(y)) || 1);
     const coefficients = new Array(p).fill(0), predictions = new Array(n).fill(0), history = [];
     const columnNorms = new Array(p).fill(0);
     for (let j = 0; j < p; j++) for (let i = 0; i < n; i++) columnNorms[j] += Z[i][j] * Z[i][j];
@@ -71,13 +73,13 @@
         coefficients[j] = next;
         maxChange = Math.max(maxChange, Math.abs(change));
       }
-      if (iteration === 1 || iteration % 10 === 0 || maxChange < tolerance || iteration === maxIterations) {
+      if (iteration === 1 || iteration % 10 === 0 || maxChange < toleranceScaled || iteration === maxIterations) {
         const mse = ML.metrics(yc, predictions).mse;
         history.push({ iteration, trainLoss:mse, maximumCoefficientChange:maxChange });
         if (progress) progress(iteration / maxIterations, `Elastic-net iteration ${iteration} of ${maxIterations}`);
         await delay();
       }
-      if (maxChange < tolerance) { converged = true; break; }
+      if (maxChange < toleranceScaled) { converged = true; break; }
     }
     const fitted = predictions.map(value => value + yMean);
     const residuals = y.map((value, i) => value - fitted[i]);
@@ -151,7 +153,7 @@
       history.push({ iteration, trainLoss:loss, robustScale:scale, maximumCoefficientChange:change, downweightedRows:weights.filter(value => value < 0.999999).length });
       if (progress) progress(iteration / maxIterations, `Robust-regression iteration ${iteration} of ${maxIterations}`);
       if (iteration % 5 === 0) await delay();
-      if (change < tolerance) { converged = true; break; }
+      if (change < tolerance * (Math.sqrt(ML.variance(y)) || 1)) { converged = true; break; }
     }
     const finalPrediction = linearPredictions(beta[0], beta.slice(1), Z);
     const finalResiduals = y.map((value, i) => value - finalPrediction[i]);
