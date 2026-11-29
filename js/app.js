@@ -536,7 +536,7 @@
       restoreArtifactSettings(verification.artifact,state.rows.length>0); populateDiagnosticControls(); unlockPanel('step-predict');
       const url=new URL(location.href);url.searchParams.set('mode','predict');history.replaceState(null,'',url.toString());applyAppMode('prediction');
       renderApprovedPackageSummary(); $('step-predict').scrollIntoView({behavior:'smooth'});
-      alertUser(`Approved package loaded and verified. ${verification.testVectorResults.passedCount}/${verification.testVectorResults.total} embedded self-tests passed.`,'success');
+      alertUser(`Approved package loaded and checked. ${verification.testVectorResults.passedCount}/${verification.testVectorResults.total} embedded self-tests passed.`,'success');
     } catch(error){alertUser(error.message,'error');}
     finally{els.approvedPackageFile.value='';}
   }

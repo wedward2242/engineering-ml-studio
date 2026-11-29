@@ -169,7 +169,7 @@ test.describe('A3. Approved packages: what the checksum and the signature do and
     await expect(summary).toContainText('not signed, so who issued this package is not verified');
     await expect(summary).not.toContainText('SHA-256 verified');
     // Before 2026-11-29 this load failed for every package ("lifecycleStatus is not defined").
-    await expect(page.locator('#alertRegion')).toContainText('Approved package loaded and verified');
+    await expect(page.locator('#alertRegion')).toContainText('Approved package loaded and checked');
     await expect(summary).toContainText('approved-with-conditions');
 
     // Operate it: predict new rows. The output says what was checked, without claiming integrity.

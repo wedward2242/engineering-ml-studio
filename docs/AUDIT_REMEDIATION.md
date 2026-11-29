@@ -9,6 +9,13 @@ Evidence classes: **R** independently reproduced · **S** verified by source ins
 
 Status: **open** · **fixed** (fix and regression test merged or in an open PR) · **accepted** (passed the E review).
 
+## Review log
+
+| Date | Scope | Reviewer | Verdict |
+|---|---|---|---|
+| 2026-11-29 | Workstream A (PR #17), round 1 | independent reviewer | REJECT: A5 wording incomplete (MAJOR); signer name spoofable, one vacuous test assertion, translations (MINOR) |
+| 2026-11-29 | Workstream A, round 2 (targeted re-check) | same reviewer | **ACCEPT WITH LIMITATIONS**: findings resolved; translations recorded as limitation A12; the reviewer could not run Playwright (tool guard), so test results are the implementer's |
+
 ## Findings
 
 | ID | Severity | Finding | Evidence class (audit) | Workstream | Status | Fix and test |
