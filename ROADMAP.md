@@ -1,7 +1,11 @@
 # Roadmap
 
 > **Provisional and subject to change.** This roadmap describes intended direction, not commitments.
-> It separates the current foundation work from proposed future work.
+>
+> **Status, 2026-11-29:** Phases 0–3 below are a historical record of how the platform was built; their
+> "current" and "in progress" labels are from the time they were written. The current state and the
+> prioritised task list are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md) (§2 and §6); the 2026-11-29 audit
+> remediation is in [`docs/AUDIT_REMEDIATION.md`](docs/AUDIT_REMEDIATION.md).
 
 ## Guiding principle
 
@@ -12,7 +16,7 @@ releases; effort goes into making them approachable and well-explained.
 
 ---
 
-## Phase 0 — Independent project foundation (current)
+## Phase 0 — Independent project foundation (done)
 
 - Establish the independent local repository with full preserved history.
 - Add project-foundation documentation (this roadmap, README, NOTICE, GOVERNANCE, CONTRIBUTING,

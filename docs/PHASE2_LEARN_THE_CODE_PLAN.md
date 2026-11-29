@@ -1,5 +1,7 @@
 # Phase 2 plan — "Learn the Code" pathway (planning only)
 
+> **Historical document.** A point-in-time record (Phase 2 plan); parts no longer describe the application. For the current state see [`WORKPLAN.md`](WORKPLAN.md) §2 and the index in [`README.md`](README.md).
+
 > **Status: planning document only.** This describes the *first* Phase 2 increment. **No notebook,
 > application code, or dependency is implemented by this document.** Implementation is gated on
 > approval of this plan. Project-mode redesign remains **deferred** and is not part of Phase 2's first

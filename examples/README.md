@@ -132,9 +132,7 @@ below, with generator documentation.)*
   held constant at ε = 0.045 mm (typical commercial steel) and is **documented, not an input feature**.
 - **Assumptions / simplifications:** fully-developed, steady, single-phase, incompressible, Newtonian
   flow in a straight, constant-diameter, circular pipe; no fittings, bends, entrance, or elevation
-  losses (friction only); a hard laminar/turbulent switch at Re = 2300 (real transitional flow is not
-  modelled in detail — a deliberate, small kink that a flexible model can capture but a single linear
-  fit cannot).
+  losses (friction only); a hard laminar/turbulent switch at Re = 2300 in the generator. With the sampling ranges below, every row is turbulent (Re ≈ 7,700 to 1.8 million), so the laminar branch is never used; the curvature a linear fit misses comes from Δp ∝ v², L/D and the friction factor, not from a laminar–turbulent kink. (Corrected 2026-11-29; the earlier text claimed a kink.)
 - **Sampling ranges:** length 2–30 m (uniform); diameter 0.02–0.20 m (log-uniform); velocity
   0.5–4.0 m/s (uniform); density 850–1050 kg/m³ (uniform); viscosity 3×10⁻⁴–2×10⁻³ Pa·s (log-uniform).
 - **Noise model:** each pressure drop is multiplied by `exp(N(0, σ))` with σ = 0.05 (~5% relative

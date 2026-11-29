@@ -1,5 +1,7 @@
 # Phase 1 implementation plan — landing page + Explore mode prototype
 
+> **Historical document.** A point-in-time record (Phase 1 plan); parts no longer describe the application. For the current state see [`WORKPLAN.md`](WORKPLAN.md) §2 and the index in [`README.md`](README.md).
+
 > **Prototype scope.** This plan covers the **first** Phase 1 increment only: a new landing page, a
 > clear front door into a new beginner **Explore** mode and into the existing **Project** mode, and
 > **one** guided Explore workflow built on existing datasets and existing regression functions. It

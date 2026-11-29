@@ -130,7 +130,10 @@
   const ID_NAME_PATTERN = /(^|_)(id|index|key|uuid)($|_)/i;
 
   function inferColumns(rows, headers) {
-    const sample = rows.slice(0, Math.min(rows.length, 5000));
+    // Profile every row (audit D8, 2026-11-29). Profiling only the first 5,000 rows reported unique and
+    // missing counts — and could infer column types — from the start of the file alone, e.g. 15 of
+    // 57 laboratories in a file sorted by source. Unique values are still capped at 1,001 per column.
+    const sample = rows;
     const profiles = {};
     for (const h of headers) {
       let nonMissing = 0, numeric = 0, integral = 0; const unique = new Set();

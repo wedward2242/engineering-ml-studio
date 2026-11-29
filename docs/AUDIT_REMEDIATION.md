@@ -49,13 +49,15 @@ Status: **open** · **fixed** (fix and regression test merged or in an open PR) 
 | C2 | MAJOR | CHF "out-of-domain" files are contained in the full file and partly in the training sample, and are inside its ranges | R | C | fixed | The source's own splits exclude these three laboratories (held-out sources, no domain definition). Removed from `chf_full`/`chf_sample`; renamed `chf_unseen_lab_*`; 142 exact duplicates removed; explicit joint-domain definition (nearest-neighbour distance in standardised log inputs beyond the training 95th percentile: 90–100% of their rows; every input inside the training ranges). `test_chf_dataset.py`: no shared rows or laboratories, no duplicates, domain claim |
 | C3 | MINOR (new) | Applicability summary said "Outside observed domain" for a per-input range check | S | C | fixed | Relabelled "Outside the training ranges"; the summary and validation guide explain that a row inside every range can still be new; joint-distance check recorded as a proposal (WORKPLAN §8, open) because it would need training rows inside saved models and packages |
 | D1 | MINOR | Home and upload area said 50,000 rows; decision is 25,000 | S | D | fixed (in A) | `index.html`, `js/i18n.js` |
-| D2 | MINOR | Help pages cite five guides that do not exist; troubleshooting advises a launcher | S | D | partly fixed (in A) | User guide, approval and validation pages fixed; model options page remains |
-| D3 | MINOR | Model options page: 12 dead anchors, no polynomial entry, "v1.0.11" | S | D | open | |
-| D4 | MINOR | Contributor documents (WORKPLAN §2, ROADMAP, CONTRIBUTING, PROJECT_STATUS) present stale status as current | S | D | open | |
-| D5 | MINOR | Pages deploys untested commits; CI on Node 18 (end of life) | S | D | open | |
-| D6 | MINOR | Missing tests: save-and-reopen round trip, older saved-file compatibility | S | D | open | |
-| D7 | MINOR | Pipe dataset docs claim a laminar–turbulent "kink" the data never reaches | S | D | open | |
-| D8 | OBSERVATION | Feature list counts unique values from a sample (e.g. "15 unique" for 60 sources) | U | D | open | |
+| D2 | MINOR | Help pages cite five guides that do not exist; troubleshooting advises a launcher | S | D | fixed | User guide, approval and validation pages fixed in A; model options page in D |
+| D3 | MINOR | Model options page: 12 dead anchors, no polynomial entry, "v1.0.11" | S | D | fixed | Page brought in line with the app: 0 dead links (13 before), polynomial section, interval methods, GP and quantile settings |
+| D4 | MINOR | Contributor documents (WORKPLAN §2, ROADMAP, CONTRIBUTING, PROJECT_STATUS) present stale status as current | S | D | fixed | WORKPLAN §2 rewritten; ROADMAP and CONTRIBUTING point to it; historical banners on ten point-in-time documents; new `docs/README.md` index |
+| D5 | MINOR | Pages deploys untested commits; CI on Node 18 (end of life) | S | D | fixed | Pages runs on successful completion of the tests workflow on main and deploys the tested commit; CI on Node 22. To be confirmed on the first run after merge |
+| D6 | MINOR | Missing tests: save-and-reopen round trip, older saved-file compatibility | S | D | fixed | `tests/compatibility.spec.js` with fixtures written by release 2026.11.0 (project, polynomial and GP models): same point predictions; round trip bit-identical. Intervals of GP, quantile and polynomial models saved by 2026.11.0 are labelled for retraining |
+| D7 | MINOR | Pipe dataset docs claim a laminar–turbulent "kink" the data never reaches | S | D | fixed | examples/README.md and EXPLORE_MODE.md corrected (every row turbulent, Re ≈ 7,700–1.8 million) |
+| D8 | OBSERVATION → MINOR | Feature list counts unique values from a sample (e.g. "15 unique" for 60 sources) | R | D | fixed | Root cause: profiling read only the first 5,000 rows (unique and missing counts, even inferred types). Now every row is profiled (0.6 s for 23,000 rows); chf_full shows 57 laboratories |
+
+| D9 | MINOR (coverage gap) | Narrow screens untested | R | D | fixed | Supported platforms stated (desktop/laptop; phones best effort); Learn page scrolled sideways at 390 px (fixed); `tests/narrow.spec.js` checks every mode at 390 and 768 px |
 
 ## Evidence: prediction-interval coverage survey (B11)
 

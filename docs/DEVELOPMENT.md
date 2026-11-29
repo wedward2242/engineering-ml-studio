@@ -1,8 +1,7 @@
 # Development and local-run guide — Engineering ML Studio
 
 This guide describes how to run Engineering ML Studio locally and how to run the automated
-baseline tests. It documents the **current** application exactly as inherited; it does **not**
-introduce a build step, a framework, or any change to user-facing behaviour.
+tests, and how to release. There is no build step and no framework: the repository root is the site.
 
 ## What this application is (and is not)
 

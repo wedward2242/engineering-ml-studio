@@ -8,8 +8,9 @@ for how decisions are made.
 
 ## Before you start
 
-- The current focus is the **Phase 1** goals in [`ROADMAP.md`](ROADMAP.md): usability and workflow,
-  **not** adding many new algorithms.
+- The current priorities are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md) (§2 status, §6 work items, §8
+  decisions): usability, correctness and workflow, **not** adding many new algorithms. Read its §3
+  guardrails before changing code.
 - For anything beyond a small fix, please open an issue to discuss it first, so effort aligns with
   the roadmap.
 

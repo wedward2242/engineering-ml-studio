@@ -1,5 +1,7 @@
 # Baseline test report — Engineering ML Studio
 
+> **Historical document.** A point-in-time record (the first test baseline); parts no longer describe the application. For the current state see [`WORKPLAN.md`](WORKPLAN.md) §2 and the index in [`README.md`](README.md).
+
 This report records the tooling, environment, and results for the **initial reproducible test
 baseline**. It captures the state at the point the automated test foundation was established, before
 any UX redesign or code refactoring.

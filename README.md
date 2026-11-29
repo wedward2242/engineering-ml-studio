@@ -66,12 +66,11 @@ them.
 - [Development](docs/DEVELOPMENT.md) — running locally, tests, asset versions and releasing
 - [Contributing](CONTRIBUTING.md) · [Governance](GOVERNANCE.md) · [Security](SECURITY.md) · [Roadmap](ROADMAP.md)
 - [Course Materials and Repository Boundary](docs/COURSE_MATERIALS.md) — what belongs in this repository
-- Design records: [Explore mode](docs/EXPLORE_MODE.md),
-  [Project-mode stages and guidance](docs/PROJECT_MODE_STAGE_MAPPING.md),
-  [worker-training proposal](docs/WORKER_TRAINING_PROPOSAL.md), and the earlier phase plans in [`docs/`](docs/)
+- [Audit remediation](docs/AUDIT_REMEDIATION.md) — the 2026-11-29 independent audit, finding by finding
+- [Documentation index](docs/README.md) — which documents are current and which are historical records
 
-Every push to `main` publishes the site to GitHub Pages ([`pages.yml`](.github/workflows/pages.yml)); there
-is no build step.
+Every push to `main` that passes the tests publishes the site to GitHub Pages
+([`pages.yml`](.github/workflows/pages.yml)); there is no build step.
 
 ## Licence
 

@@ -1,5 +1,7 @@
 # Phase 3 plan — Project-mode UX improvements
 
+> **Historical document.** A point-in-time record (Phase 3 plan); parts no longer describe the application. For the current state see [`WORKPLAN.md`](WORKPLAN.md) §2 and the index in [`README.md`](README.md).
+
 > **Status update — increment 1 implemented (prototype).** The "recommended
 > first implementation increment" in §5 is now built on
 > `feature/project-mode-six-stage-shell`: Project mode presents **six

@@ -1,5 +1,7 @@
 # Architecture Audit — Engineering ML Studio
 
+> **Historical document.** A point-in-time record (the architecture audit of the inherited code, 2026); parts no longer describe the application. For the current state see [`WORKPLAN.md`](WORKPLAN.md) §2 and the index in [`README.md`](README.md).
+
 Recorded at **Phase 0**, based on the source repository
 `git@github.com:MartianonEarth/localregressorstudio.git` (HEAD `8405d0b`, 8 commits).
 

@@ -56,6 +56,15 @@ Each change is checked against a trusted reference (NumPy/SciPy, scikit-learn) a
   can still be a new combination of conditions.
 - Explanations of training and test error now say that a test score speaks only for data collected the same way.
 
+### Documentation, compatibility and release controls
+- The model options help page matches the app (no broken links; polynomial model; how intervals are calculated).
+- Files saved by 2026.11.0 open and predict as before (tested). Intervals from GP, quantile and polynomial models
+  saved by 2026.11.0 are labelled with advice to retrain, because those fits were defective.
+- Column statistics after upload use every row, not the first 5,000.
+- The Learn page no longer scrolls sideways on phones; supported platforms are stated in the user guide.
+- The public site is deployed only after the tests pass; CI runs on Node 22.
+- Contributor documents: current status in `docs/WORKPLAN.md`, historical documents marked, index in `docs/README.md`.
+
 ## 2026.11.0 — first Engineering ML Studio release
 
 The first release under the project's own version. Earlier builds reported the inherited Local Regression

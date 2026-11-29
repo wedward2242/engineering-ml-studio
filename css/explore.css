@@ -325,3 +325,11 @@
 .top-nav .nav-glossary { border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: 8px; padding: .4rem .75rem; font-weight: 650; }
 .top-nav .nav-glossary:hover { color: var(--text); background: var(--surface-soft); }
 .top-nav a.nav-glossary { text-decoration: none; display: inline-block; }
+
+/* Narrow screens (2026-11-29): a 1fr track cannot shrink below its longest unbreakable word (file
+   names, code), which made the Learn page scroll sideways at phone width. */
+@media (max-width: 720px) {
+  .route-grid { grid-template-columns: minmax(0, 1fr); }
+  .route-card { min-width: 0; overflow-wrap: anywhere; }
+  .route-card code { white-space: normal; }
+}

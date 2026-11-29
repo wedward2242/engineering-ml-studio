@@ -1,5 +1,7 @@
 # Explore mode (Phase 1 prototype)
 
+> **Historical document.** A point-in-time record (Phase 1, the first Explore prototype); parts no longer describe the application. For the current state see [`WORKPLAN.md`](WORKPLAN.md) §2 and the index in [`README.md`](README.md).
+
 > **Prototype.** Explore mode is an early Phase 1 prototype. Its wording, layout, and the set of
 > examples and models on offer are expected to change. It is a **training demonstration and learning
 > aid**, **not** a validated engineering design tool.
@@ -120,8 +122,7 @@ project: [`examples/pipe_pressure_drop_sample.csv`](../examples/pipe_pressure_dr
   friction factor *f* from the Reynolds number Re = ρvD/μ — laminar `f = 64/Re` below Re = 2300 and
   the explicit **Haaland** turbulent correlation above it. Wall roughness is held constant
   (ε = 0.045 mm, typical commercial steel) and is documented, not an input feature.
-- **Why this design teaches well:** the laminar/turbulent switch and the nonlinear friction factor
-  create a genuinely **curved** relationship. A single linear trend under-fits it, a deep single tree
+- **Why this design teaches well:** the nonlinear dependence on velocity, L/D and the friction factor creates a genuinely **curved** relationship (every sampled row is turbulent, Re ≈ 7,700–1.8 million, so the laminar branch is never used). A single linear trend under-fits it, a deep single tree
   over-fits it, and a random forest generalises best — which is exactly the lesson Stage 2 sets up.
   Measured in the browser on this dataset (seed 42, default splits) the contrast is real:
 
