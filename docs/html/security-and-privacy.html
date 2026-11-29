@@ -237,7 +237,7 @@
 <h3 id="network-requests">Network requests</h3>
 <p>The page and every library it uses (Plotly for charts, CSV Lite for reading files) are loaded from the same site the page comes from. The application makes <strong>no request to any other site</strong>, and its Content Security Policy forbids scripts and connections to other sites. Once the page has loaded it keeps working without a network connection. (This is checked by an automated test, <code>tests/trust.spec.js</code>.)</p>
 <p>Opening the page is an ordinary web request. The host (GitHub Pages for the public site) receives the usual request information, such as your IP address and browser type, as for any website. It never receives your data files, which are read locally.</p>
-<p>Links to the Python notebooks open Google Colab or GitHub only when you click them.</p>
+<p>Links open other sites only when you click them: the Python notebooks (Google Colab, GitHub) and <em>Report issue / Feedback</em> in the footer (the original engine developer's contact page).</p>
 <h3 id="what-is-stored-in-your-browser">What is stored in your browser</h3>
 <p>By default <strong>nothing</strong> from your project is kept after you close or reload the page: data and results live only in the tab's memory.</p>
 <p><strong>Local recovery</strong> (footer → <em>Local recovery</em>) is off unless you switch it on.</p>

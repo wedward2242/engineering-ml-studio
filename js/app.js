@@ -164,7 +164,7 @@
     const status = global.__dependencyStatus || { modeRequested:'unknown', libraries:{} };
     const localOnly = status.modeRequested === 'local-only';
     const sources = Object.entries(status.libraries).map(([name, value]) => `${name}: ${value.source}`).join(' · ');
-    els.runtimeMode.textContent = localOnly ? `Offline mode · ${sources || 'local libraries'}` : `Hybrid mode · ${sources || 'checking libraries'}`;
+    els.runtimeMode.textContent = `Offline mode · ${sources || 'local libraries'}`;
     els.runtimeMode.className = `status-pill ${localOnly ? 'status-local' : 'status-hybrid'}`;
   }
 
@@ -551,8 +551,11 @@
     const approval=state.packageVerification.approval;
     const tests=state.packageVerification.testVectorResults;
     const signature=state.packageVerification.signatureVerification||{present:false,verified:false,status:'not-present'};
+    // Inherited defect fixed 2026-11-29: lifecycleStatus was never defined, so loading ANY approved
+    // package through the interface failed with "lifecycleStatus is not defined".
+    const lifecycleStatus=global.LRSGovernance?global.LRSGovernance.lifecycleStatus(approval):approval.status;
     els.approvedPackageSummary.className='approved-package-summary approved';
-    els.approvedPackageSummary.innerHTML=`<span class="approval-status-badge ${escapeAttr(lifecycleStatus)}">${escapeHtml(lifecycleStatus)}</span><strong>${escapeHtml(approval.modelName||'Approved model')}</strong><span>Reviewer: ${escapeHtml(approval.reviewer||'—')} · Review date: ${escapeHtml(approval.reviewDate||'—')}</span><span>Checksum: matches (detects accidental damage, not deliberate edits) · Signature: ${signature.verified?`verified with a trusted key${signature.signer?` (${escapeHtml(signature.signer)})`:''}`:signature.present?'invalid':'not signed, so who issued this package is not verified'} · Self-tests: ${formatNumber(tests.passedCount)}/${formatNumber(tests.total)} passed</span><span><strong>Intended use:</strong> ${escapeHtml(approval.intendedUse||'—')}</span>${approval.conditions?`<span><strong>Conditions:</strong> ${escapeHtml(approval.conditions)}</span>`:''}<code data-i18n-skip="true">${escapeHtml(state.approvedPackage.packageId)}</code>`;
+    els.approvedPackageSummary.innerHTML=`<span class="approval-status-badge ${escapeAttr(lifecycleStatus)}">${escapeHtml(lifecycleStatus)}</span><strong>${escapeHtml(approval.modelName||'Approved model')}</strong><span>Reviewer: ${escapeHtml(approval.reviewer||'—')} · Review date: ${escapeHtml(approval.reviewDate||'—')}</span><span>Checksum: matches (detects accidental damage, not deliberate edits) · Signature: ${signature.verified?`verified with trusted key ${escapeHtml(signature.keyId||'')}`:signature.present?'invalid':'not signed, so who issued this package is not verified'} · Self-tests: ${formatNumber(tests.passedCount)}/${formatNumber(tests.total)} passed</span><span><strong>Intended use:</strong> ${escapeHtml(approval.intendedUse||'—')}</span>${approval.conditions?`<span><strong>Conditions:</strong> ${escapeHtml(approval.conditions)}</span>`:''}<code data-i18n-skip="true">${escapeHtml(state.approvedPackage.packageId)}</code>`;
   }
 
   function downloadValidationSummary() {
@@ -580,7 +583,7 @@
     };
     const statusClass=report.offlineClean?'good':report.networkPolicy==='strict-offline'?'bad':'warning';
     const libraryText=report.libraries.length?report.libraries.map(item=>`${item.name}: ${item.source}${item.version?` (${item.version})`:''}`).join(' · '):'No library status was reported.';
-    els.integritySummary.innerHTML=`<span class="integrity-status ${statusClass}">${report.offlineClean?'No remote library loaded':'Hybrid startup used'}</span><div class="integrity-line"><span>Edition</span><strong>${escapeHtml(report.edition)}</strong></div><div class="integrity-line"><span>Network policy</span><strong>${escapeHtml(report.networkPolicy)}</strong></div><div class="integrity-line"><span>Application</span><strong>v${escapeHtml(APP_VERSION)} · ${escapeHtml((global.LRS_BUILD_CONFIG&&global.LRS_BUILD_CONFIG.buildId)||'governance-release')}</strong></div><div class="integrity-line"><span>Dependencies</span><strong>${escapeHtml(libraryText)}</strong></div>`;
+    els.integritySummary.innerHTML=`<span class="integrity-status ${statusClass}">${report.offlineClean?'No remote library loaded':'A remote library was loaded'}</span><div class="integrity-line"><span>Edition</span><strong>${escapeHtml(report.edition)}</strong></div><div class="integrity-line"><span>Network policy</span><strong>${escapeHtml(report.networkPolicy)}</strong></div><div class="integrity-line"><span>Application</span><strong>v${escapeHtml(APP_VERSION)} · ${escapeHtml((global.LRS_BUILD_CONFIG&&global.LRS_BUILD_CONFIG.buildId)||'governance-release')}</strong></div><div class="integrity-line"><span>Dependencies</span><strong>${escapeHtml(libraryText)}</strong></div>`;
   }
 
   function downloadRuntimeManifest(){
@@ -2099,7 +2102,7 @@
         source_row:rowIndex+2,prediction:prediction[i],lower_bound:lower?lower[i]:null,upper_bound:upper?upper[i]:null,
         interval_level:lower?state.artifact.uncertainty.level:null,uncertainty_method:lower?interval.method:'Unavailable',rawIndex:rowIndex,
         applicability_status:applicability[rowIndex]?applicability[rowIndex].status:'not-assessed', applicability_issue_count:applicability[rowIndex]?applicability[rowIndex].issueCount:0, applicability_notes:applicability[rowIndex]?applicability[rowIndex].issues.map(issue=>issue.message).join(' | '):'',
-        package_id:state.approvedPackage?state.approvedPackage.packageId:null, approval_status:state.artifact.approval&&state.artifact.approval.status||'unapproved', review_date:state.artifact.approval&&state.artifact.approval.reviewDate||null, integrity_verified:state.packageVerification?state.packageVerification.integrityVerified:false,
+        package_id:state.approvedPackage?state.approvedPackage.packageId:null, approval_status:state.artifact.approval&&state.artifact.approval.status||'unapproved', review_date:state.artifact.approval&&state.artifact.approval.reviewDate||null, checksum_matched:state.packageVerification?Boolean(state.packageVerification.checksumMatched||state.packageVerification.integrityVerified):false, signature_verified:state.packageVerification?Boolean(state.packageVerification.authenticityVerified):false,
         features:Object.fromEntries((state.artifact.selectedFeatures||[]).map(f=>[f,rows[rowIndex][f]]))
       }));
       populateSelect(els.predictionFeature,state.artifact.selectedFeatures||[],null,els.predictionFeature.value||state.artifact.selectedFeatures[0]);

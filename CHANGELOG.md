@@ -18,7 +18,10 @@ Not yet released: a release follows only after independent acceptance (`docs/AUD
   that project files and recovery copies contain each row's values for the inputs and target used.
 - Approved packages: the checksum is described as corruption detection, not tamper protection. Where a
   deployment configures trusted signing keys, a valid signature is now required, so a package with its
-  signature removed is rejected.
+  signature removed is rejected. Prediction exports report `checksum_matched` and `signature_verified`
+  (replacing `integrity_verified`).
+- Fixed: loading an approved prediction package failed for every package ("lifecycleStatus is not defined"),
+  so prediction-only mode could not be used. The defect was in the inherited code.
 
 ## 2026.11.0 — first Engineering ML Studio release
 

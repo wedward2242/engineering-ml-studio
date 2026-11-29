@@ -668,7 +668,7 @@ jupyter lab notebooks/pipe_pressure_drop.ipynb</code></pre>
             <h3 id="startOperatorHeading">For operators using an approved model</h3>
             <div class="start-option">
               <label id="approvedPackageLabel" class="file-button button secondary">Load approved prediction package<input id="approvedPackageFile" type="file" accept=".mlpredict,.json,application/json" hidden></label>
-              <p><span class="start-file-type">.mlpredict</span> A model that has been reviewed and approved for routine use. Its integrity, approval status and review date are checked before it can predict.</p>
+              <p><span class="start-file-type">.mlpredict</span> A model that has been reviewed and approved for routine use. Its checksum (against accidental damage), approval status and review date are checked before it can predict.</p>
             </div>
             <div class="start-option">
               <button id="predictionOnlyModeBtn" class="button secondary" type="button">Prediction-only mode</button>
@@ -1149,7 +1149,7 @@ jupyter lab notebooks/pipe_pressure_drop.ipynb</code></pre>
 
         <section id="approvalWorkspace" class="subpanel approval-workspace" aria-live="polite">
           <div class="panel-heading compact-heading">
-            <div><h3>Approval and operational release</h3><p class="fine-print">Record a human decision, document intended and prohibited uses, define the operational input schema, and export an integrity-checked prediction package.</p></div>
+            <div><h3>Approval and operational release</h3><p class="fine-print">Record a human decision, document intended and prohibited uses, define the operational input schema, and export a prediction package.</p></div>
           </div>
           <div id="approvalCandidatePanel" class="approval-candidate-panel">
             <h4>Model selected for approval</h4>
@@ -1343,7 +1343,7 @@ jupyter lab notebooks/pipe_pressure_drop.ipynb</code></pre>
     <div id="integrityDialogContent" class="system-dialog-content">
       <section class="subpanel compact-governance-panel">
         <h3>Build and runtime integrity</h3>
-        <div id="integritySummary" class="integrity-summary">Checking the application edition and dependency sources…</div>
+        <div id="integritySummary" class="integrity-summary">Checking where the application’s libraries were loaded from…</div>
         <div class="action-row wrap"><button id="downloadRuntimeManifestBtn" class="button secondary" type="button">Download runtime manifest</button></div>
       </section>
     </div>

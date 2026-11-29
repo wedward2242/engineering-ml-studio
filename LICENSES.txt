@@ -17,7 +17,7 @@ Project: https://github.com/plotly/plotly.js
 
 Papa Parse v5.5.4
 Licence: MIT
-No longer used: Engineering ML Studio stopped loading it from a CDN in release 2026.11.1 and uses CSV Lite only. Listed for the record.
+No longer used: Engineering ML Studio no longer loads it from a CDN (removed after release 2026.11.0) and uses CSV Lite only. Listed for the record.
 Project: https://github.com/mholt/PapaParse
 
 CSV Lite local parser

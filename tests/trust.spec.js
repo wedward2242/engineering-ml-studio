@@ -72,8 +72,11 @@ test.describe('A2. Local recovery is opt-in', () => {
   test('training with recovery off stores nothing in the browser', async ({ page }) => {
     await openApp(page);
     await trainPipe(page);
-    const stored = await page.evaluate(() => Object.keys(localStorage));
-    expect(stored).toEqual([]);
+    const stored = await page.evaluate(async () => ({
+      local: Object.keys(localStorage), session: Object.keys(sessionStorage),
+      indexedDb: indexedDB.databases ? (await indexedDB.databases()).map(d => d.name) : [],
+      cookies: document.cookie }));
+    expect(stored).toEqual({ local: [], session: [], indexedDb: [], cookies: '' });
   });
 
   test('switching recovery on saves the project; switching it off deletes it', async ({ page }) => {
@@ -155,7 +158,28 @@ test.describe('A3. Approved packages: what the checksum and the signature do and
     // is why the app calls the checksum corruption detection, not tamper protection.
     const resealed = await reseal(page, { ...pkg, approval: { ...pkg.approval, reviewer: 'Someone else' } });
     expect(await verify(page, resealed)).toEqual({ ok: true, authenticityVerified: false, checksumMatched: true });
-    await expect(page.locator('body')).not.toContainText('SHA-256 verified');
+  });
+
+  test('loaded through the interface, a package is labelled with what was and was not checked', async ({ page }) => {
+    await openApp(page);
+    const pkg = await makePackage(page);
+    await page.setInputFiles('#approvedPackageFile', { name: 'model.mlpredict.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(pkg)) });
+    const summary = page.locator('#approvedPackageSummary');
+    await expect(summary).toContainText('Checksum: matches (detects accidental damage, not deliberate edits)');
+    await expect(summary).toContainText('not signed, so who issued this package is not verified');
+    await expect(summary).not.toContainText('SHA-256 verified');
+    // Before 2026-11-29 this load failed for every package ("lifecycleStatus is not defined").
+    await expect(page.locator('#alertRegion')).toContainText('Approved package loaded and verified');
+    await expect(summary).toContainText('approved-with-conditions');
+
+    // Operate it: predict new rows. The output says what was checked, without claiming integrity.
+    await page.setInputFiles('#predictionFile', PIPE_CSV);
+    await expect.poll(() => page.evaluate(() => window.LocalRegressionApp.state.predictionOutput.length)).toBeGreaterThan(0);
+    const first = await page.evaluate(() => window.LocalRegressionApp.state.predictionOutput[0]);
+    expect(first.checksum_matched).toBe(true);
+    expect(first.signature_verified).toBe(false);
+    expect(first).not.toHaveProperty('integrity_verified');
+    expect(Number.isFinite(first.prediction)).toBe(true);
   });
 
   test('with a trusted key configured: unsigned and signature-stripped packages are rejected', async ({ page }) => {
