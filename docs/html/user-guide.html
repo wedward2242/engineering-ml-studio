@@ -351,8 +351,7 @@ trends, whether predictions are plausible, and the limits of extrapolation.</li>
 <li><strong>Convective cooling</strong> — inputs that multiply rather than add (synthetic, Newton’s law of cooling).</li>
 <li><strong>Orifice flow</strong> — an input whose effect is smaller than the measurement noise (synthetic).</li>
 <li><strong>Generic nonlinear signal</strong> — a hard, noisy problem with no physics to lean on (mathematical).</li>
-<li><strong>Critical heat flux</strong> — <em>real</em> measurements from over fifty experiments: scatter between laboratories, an interaction
-effect, and the limits of the data (U.S. NRC CHF database; CC0-1.0).</li>
+<li><strong>Critical heat flux</strong> — <em>real</em> measurements from over fifty experiments: scatter between laboratories, an interaction effect, and the limits of the data (U.S. NRC CHF database; CC0-1.0). Stage 4 asks how far the accuracy carries: it compares random and laboratory-grouped cross-validation on the same rows, and tests three laboratories the model has never seen, whose conditions lie outside the data’s joint domain even though each input is inside its range.</li>
 </ol>
 <p>At the end of each lesson, stage 4 offers the next one, and “Continue in Project mode” opens the same data in Project mode with nothing
 trained until you choose.</p>
@@ -469,8 +468,7 @@ edit it before use.</li>
 <h3 id="stage-6-predict">Stage 6 · Predict and export</h3>
 <ol>
 <li>Upload a CSV of new input conditions, with the same input columns as the training data.</li>
-<li>Check the predictions and the <strong>applicability</strong> summary: rows outside the range the model was trained on are flagged, not
-silently trusted. The critical heat flux out-of-domain files in <code>examples/</code> are a ready-made exercise.</li>
+<li>Check the predictions and the <strong>applicability</strong> summary: rows outside the range the model was trained on are flagged, not silently trusted. The check looks at each input on its own: a row can have every value inside the training ranges and still be a combination of conditions the data never covered. The critical heat flux <em>unseen-laboratory</em> files in <code>examples/</code> show exactly this — they pass the range check, yet the errors are much larger (Explore lesson 6, stage 4).</li>
 <li>Download the predicted values, optionally with the original inputs.</li>
 </ol>
 

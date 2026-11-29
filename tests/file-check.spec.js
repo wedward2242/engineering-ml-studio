@@ -66,7 +66,7 @@ test.describe('File check after upload (WORKPLAN C1)', () => {
       await page.setInputFiles('#csvFile', file);
       await expect(page.locator('#fileCheck'), path.basename(file)).toBeVisible();
       // No layout problem in any bundled file. Size notes (info) are allowed: the full
-      // 24,579-row CHF dataset rightly gets the Gaussian-process subset note.
+      // 23,423-row CHF dataset rightly gets the Gaussian-process subset note.
       await expect(page.locator('#fileCheck .file-check-item:not([data-severity="info"])'), path.basename(file)).toHaveCount(0);
       if (path.basename(file) === 'chf_full.csv') {
         await expect(page.locator('#fileCheck .file-check-item[data-severity="info"]', { hasText: 'subset option' })).toBeVisible();

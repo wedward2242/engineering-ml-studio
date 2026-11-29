@@ -42,6 +42,20 @@ Each change is checked against a trusted reference (NumPy/SciPy, scikit-learn) a
   no longer optimistic.
 - Least squares now uses a QR decomposition, which is more accurate for nearly collinear inputs.
 
+### Critical heat flux lesson and data
+- **How far does the accuracy carry?** Explore lesson 6 now compares, for the chosen model, 5-fold cross-validation
+  with rows shuffled against folds that keep whole laboratories together (the same 2,500 rows, so every metric is
+  comparable), and predictions for three laboratories the model has never seen. Each row says what it measures and
+  what it does not. The lesson no longer calls a random-split score evidence that the model "generalises".
+- **Genuinely held-out data.** The three laboratories formerly shipped as "out-of-domain" files were also inside the
+  full file and partly in the sample. They are now removed from every training file and renamed
+  `chf_unseen_lab_*.csv`. "Out of domain" is now defined (joint nearest-neighbour distance) and tested; each of their
+  inputs lies inside the training ranges, which the lesson uses to show that inside the ranges is not inside the domain.
+  Exact duplicate rows were removed. `chf_full.csv` now has 23,423 rows from 57 laboratories.
+- The applicability summary says what it checks: "Outside the training ranges", and that a row inside every range
+  can still be a new combination of conditions.
+- Explanations of training and test error now say that a test score speaks only for data collected the same way.
+
 ## 2026.11.0 — first Engineering ML Studio release
 
 The first release under the project's own version. Earlier builds reported the inherited Local Regression

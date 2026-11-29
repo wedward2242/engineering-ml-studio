@@ -295,27 +295,44 @@ variable, units in the column names, a sample identifier, a categorical column (
 blank to show how missing data should look. The values are **placeholders**, not measurements; replace them with your
 own data. See "Preparing your own data" in the app's Learn page.
 
-## Critical heat flux (CHF) — real measured data (new — Explore lesson 6 and Project mode)
+## Critical heat flux (CHF) — real measured data (Explore lesson 6 and Project mode)
 
-- **Files:** `chf_sample.csv` (2,500 rows, Explore lesson 6), `chf_full.csv` (24,579 rows, all variables),
-  and three out-of-domain sources: `chf_ood_kim2000.csv` (482 rows), `chf_ood_lee1966.csv` (257 rows),
-  `chf_ood_peterlongo1966.csv` (342 rows).
-- **Status:** **real experimental data** — the first non-synthetic dataset in this project. Water flowing upwards
-  through uniformly heated round tubes, compiled from 60 published experimental sources.
+- **Files:**
+  - `chf_full.csv` — the training pool: 23,423 rows from **57** laboratories, all variables.
+  - `chf_sample.csv` — 2,500 rows of `chf_full.csv` (seed 42), used by Explore lesson 6.
+  - three **unseen laboratories**, kept out of both files above: `chf_unseen_lab_kim2000.csv` (482 rows),
+    `chf_unseen_lab_lee1966.csv` (194 rows), `chf_unseen_lab_peterlongo1966.csv` (338 rows).
+- **Status:** **real experimental data** — water flowing upwards through uniformly heated round tubes, compiled from
+  60 published experimental sources.
 - **Source:** U.S. Nuclear Regulatory Commission (NRC) CHF database, the experimental basis of the 2006 CHF look-up
   table (Groeneveld et al., 2006), as distributed with the AI4NTH Summer School.
 - **Licence:** CC0-1.0 (public-domain dedication), per the summer-school metadata. Public release here confirmed by
   Wei Wang on 2026-11-28.
 - **Columns:** `tube_diameter_m`, `heated_length_m`, `pressure_kpa`, `mass_flux_kg_m2_s`, `outlet_quality`,
-  `inlet_subcooling_kj_kg` and `inlet_temperature_c` (full and out-of-domain files only), `chf_kw_m2` (target),
+  `inlet_subcooling_kj_kg` and `inlet_temperature_c` (full and unseen-laboratory files only), `chf_kw_m2` (target),
   `source` (the publication each row comes from). Values are unchanged from the source; only names were converted
-  to the project convention.
+  to the project convention. Exact duplicate rows (same five inputs and CHF) were removed: 75 from the pool and 67
+  within the unseen laboratories, mostly in Lee 1966.
+- **What the unseen laboratories are, precisely** (checked by the tests):
+  - *Unseen:* no row and no laboratory of these files appears in `chf_full.csv` or `chf_sample.csv`.
+  - *Out of domain, jointly:* every input lies **inside** the training ranges, yet in standardised log inputs at
+    least 85% of each laboratory's rows are further from their nearest training row than 95% of training rows are
+    from theirs. A per-variable range check — like Project mode's applicability check — calls these rows "within
+    range"; the combinations of conditions are nevertheless new. The summer school calls these sources
+    "out-of-domain" without a definition; this is the definition used here.
 - **Use one of** outlet quality, inlet subcooling or inlet temperature as an input, not several: they are
   thermodynamically linked. The sample keeps outlet quality only.
-- **Teaching uses:** scatter between laboratories (try a source-grouped split in Project stage 4), interaction effects
-  (the effect of mass flux depends on quality), and extrapolation — load an out-of-domain file in Project stage 6 and
-  read the applicability check.
+- **Teaching uses:**
+  - *Random versus grouped evaluation:* rows from one laboratory resemble each other, so a random split scores
+    familiar laboratories. Explore lesson 6, stage 4, compares random and laboratory-grouped cross-validation on the
+    same rows; in Project mode use a source-grouped split (stage 4) with `source` as the group column.
+  - *Unseen laboratories and extrapolation:* train on `chf_full.csv` or `chf_sample.csv` (leave `source` out of the
+    inputs), then predict an unseen-laboratory file in Project stage 6. Note that the applicability check reports
+    the rows as within the training ranges, while the errors are much larger: inside the ranges is not inside the domain.
+  - Interaction effects: the effect of mass flux depends on quality.
 - **Not for design or safety analysis.** A model trained here is not a validated CHF correlation.
 - **Reproducible:** `python3 scripts/prepare_chf_datasets.py --source <summer-school datasets folder>` writes all five
-  files; the sample is a seed-42 random draw from the full file. Tests: [`../tests/test_chf_dataset.py`](../tests/test_chf_dataset.py).
+  files; the sample is a seed-42 random draw from the full file. Changed 2026-11-29 after an independent audit found
+  that the earlier "out-of-domain" files were also contained in the full file and partly in the sample.
+  Tests: [`../tests/test_chf_dataset.py`](../tests/test_chf_dataset.py).
 
