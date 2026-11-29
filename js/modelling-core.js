@@ -229,10 +229,25 @@
     }
     let total = 0; for (let j = 0; j < a.length; j++) { const d = a[j] - b[j]; total += d * d; } return Math.sqrt(total);
   }
+  // The k nearest training rows, nearest first. Keeps a running list of the k best instead of
+  // sorting all n distances for every query (D3b profiling: 15.6 s of a 46 s Train click at 10,000
+  // rows went to the old full sort). The order is exactly the old stable sort's: equal distances keep
+  // training-row order, because a row joins a full list only if strictly nearer than its last entry,
+  // and is inserted after any entries with an equal distance. Results are therefore bit-identical
+  // (tests/training-gate.spec.js).
   function nearest(model, row) {
-    const distances = model.Xtrain.map((trainRow, i) => ({ i, d:distance(trainRow, row, model.params.distancePower) }));
-    distances.sort((a, b) => a.d - b.d);
-    return distances.slice(0, Math.min(model.params.k, distances.length));
+    const X = model.Xtrain, k = Math.min(model.params.k, X.length), power = model.params.distancePower;
+    const bestD = new Float64Array(k), bestI = new Int32Array(k); let count = 0;
+    for (let i = 0; i < X.length; i++) {
+      const d = distance(X[i], row, power);
+      if (count === k && !(d < bestD[k - 1])) continue;
+      let j = count < k ? count++ : k - 1;
+      while (j > 0 && bestD[j - 1] > d) { bestD[j] = bestD[j - 1]; bestI[j] = bestI[j - 1]; j--; }
+      bestD[j] = d; bestI[j] = i;
+    }
+    const out = new Array(count);
+    for (let j = 0; j < count; j++) out[j] = { i: bestI[j], d: bestD[j] };
+    return out;
   }
   async function trainKnn(X, y, params) {
     const k = Math.max(1, Math.min(X.length, Math.round(Number(params.k) || 7)));
