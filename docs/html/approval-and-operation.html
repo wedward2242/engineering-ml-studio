@@ -346,7 +346,7 @@ after the model is operationally eligible.</p><p>The package contains:</p><ul>
 <li>Operational input schema</li>
 <li>Up to three embedded self-test input/output vectors</li>
 <li>SHA-256 checksum (detects accidental damage only)</li>
-</ul><p>Per-row results are removed, but the self-test vectors hold up to three example input rows, and k-nearest-neighbours and Gaussian-process models contain training rows.</p><h2 id="prediction-only-mode">7. Prediction-only mode</h2><p>On an operator computer:</p><ol type="1">
+</ul><p>Per-row results are removed, but the self-test vectors hold up to three example input rows, and k-nearest-neighbours and Gaussian-process models contain training rows. If the combination check was on, the package also contains its reference sample of up to 2,000 training rows.</p><h2 id="prediction-only-mode">7. Prediction-only mode</h2><p>On an operator computer:</p><ol type="1">
 <li>Start the application.</li>
 <li>Choose <strong>Prediction-only mode</strong>.</li>
 <li>Load the <code>.mlpredict.json</code> package.</li>

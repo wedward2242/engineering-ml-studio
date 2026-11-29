@@ -57,7 +57,8 @@ conditions, you can switch on *Check predictions for new combinations of conditi
 training. The model then keeps a **reference sample of up to 2,000 training rows** — the numeric input values,
 not the target — and compares new rows with it. The sample is part of the model: it is saved in project files,
 model files, approved packages and recovery copies, so anyone you share those files with can read those
-training rows. It is off by default; switch it off and retrain to remove it.
+training rows. It is off by default. To remove it, switch it off and retrain, then delete earlier experiments that still
+carry it; files already shared cannot be recalled.
 
 ## Files you download
 

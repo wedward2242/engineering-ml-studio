@@ -555,7 +555,7 @@
     // package through the interface failed with "lifecycleStatus is not defined".
     const lifecycleStatus=global.LRSGovernance?global.LRSGovernance.lifecycleStatus(approval):approval.status;
     els.approvedPackageSummary.className='approved-package-summary approved';
-    const referenceNote=state.artifact&&state.artifact.combinationReference?`<span><strong>Contains training rows:</strong> a reference sample of ${formatNumber(state.artifact.combinationReference.rows.length)} rows for the combination check.</span>`:'';
+    const referenceNote=state.artifact&&state.artifact.combinationReference&&Array.isArray(state.artifact.combinationReference.rows)?`<span><strong>Contains training rows:</strong> a reference sample of ${formatNumber(state.artifact.combinationReference.rows.length)} rows for the combination check.</span>`:'';
     els.approvedPackageSummary.innerHTML=`<span class="approval-status-badge ${escapeAttr(lifecycleStatus)}">${escapeHtml(lifecycleStatus)}</span><strong>${escapeHtml(approval.modelName||'Approved model')}</strong><span>Reviewer: ${escapeHtml(approval.reviewer||'—')} · Review date: ${escapeHtml(approval.reviewDate||'—')}</span><span>Checksum: matches (detects accidental damage, not deliberate edits) · Signature: ${signature.verified?`verified with trusted key ${escapeHtml(signature.keyId||'')}`:signature.present?'invalid':'not signed, so who issued this package is not verified'} · Self-tests: ${formatNumber(tests.passedCount)}/${formatNumber(tests.total)} passed</span><span><strong>Intended use:</strong> ${escapeHtml(approval.intendedUse||'—')}</span>${approval.conditions?`<span><strong>Conditions:</strong> ${escapeHtml(approval.conditions)}</span>`:''}<code data-i18n-skip="true">${escapeHtml(state.approvedPackage.packageId)}</code>${referenceNote}`;
   }
 
@@ -576,8 +576,9 @@
 
   function combinationLine(){
     const ref=state.artifact&&state.artifact.combinationReference, n=state.predictionApplicability?state.predictionApplicability.filter(item=>item.newCombination).length:0;
+    if(ref&&ref.unavailable)return `<p class="fine-print"><strong>Combination check: requested, but not available for this model</strong> — ${escapeHtml(ref.unavailable)}. No training rows were stored.</p>`;
     if(!ref)return '<p class="fine-print"><strong>Combination check: off for this model.</strong> Rows inside every range can still be new combinations of conditions. Switch the check on in stage 4 and retrain to test for them; it stores training rows in the model.</p>';
-    return `<p><strong>${formatNumber(n)} row(s) are new combinations of conditions</strong> (further from every training row than ${Math.round(100*(ref.level||0.95))}% of validation rows), counted under “Unseen, imputed or new combinations”. This model carries a reference sample of ${formatNumber(ref.rows.length)} training rows; anyone with its files can read them.</p>`;
+    return `<p><strong>${formatNumber(n)} row(s) are new combinations of conditions</strong> (further from every training row than ${Math.round(100*(ref.level||0.95))}% of training rows are from each other; rows with a missing numeric input are not assessed), counted under “Unseen, imputed or new combinations”. This model carries a reference sample of ${formatNumber(ref.rows.length)} training rows; anyone with its files can read them. With the check on, about 5% of ordinary new rows are flagged too.</p>`;
   }
 
   function renderIntegritySummary() {

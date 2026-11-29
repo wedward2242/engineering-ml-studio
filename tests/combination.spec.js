@@ -52,15 +52,21 @@ test.describe('Combination check (opt-in)', () => {
     await ready(page);
     await trainChf(page, true);
     const ref = await page.evaluate(() => { const a = window.LocalRegressionApp.state.artifact, r = a.combinationReference; return { rows: r.rows.length, training: a.splitSummary.training, features: r.features, log: r.log, calibration: r.calibration }; });
-    expect(ref.rows).toBe(ref.training);                       // all training rows (cap 2,000)
+    expect(ref.rows).toBeLessThanOrEqual(ref.training);        // all distinct training rows (cap 2,000)
+    expect(ref.rows).toBeGreaterThan(ref.training - 20);
     expect(ref.features).not.toContain('source');
     expect(ref.log).toEqual([true, true, true, true, false]);   // positive inputs on a log scale; quality can be negative
-    expect(ref.calibration).toMatch(/validation rows/);
+    expect(ref.calibration).toMatch(/leave-one-out within/);
     // Kim 2000: every input inside the training ranges, yet ~90% of rows are new combinations.
     expect(await predict(page, EX('chf_unseen_lab_kim2000.csv'))).toBeGreaterThan(0.8);
     await expect(page.locator('#predictionApplicabilitySummary')).toContainText('are new combinations of conditions');
-    // The 2,500 rows it was trained, calibrated and tested on: few flagged (≈5% of the rows not in training).
-    expect(await predict(page, EX('chf_sample.csv'))).toBeLessThan(0.05);
+    // False alarms measured where they matter: the held-out test rows (expected ≈5%).
+    const falseAlarms = await page.evaluate(() => {
+      const a = window.LocalRegressionApp.state.artifact, rows = a.diagnosticData.test.map(d => d.features);
+      const r = window.LRSValidation.assessApplicability(rows, a.preprocessor, a.combinationReference);
+      return r.filter(x => x.newCombination).length / r.length;
+    });
+    expect(falseAlarms).toBeLessThan(0.12);
 
     // The privacy statement depends on this: the downloaded model really contains the rows…
     await page.evaluate(() => window.EMSProjectShell.goToPanel('step-diagnostics'));
@@ -75,5 +81,41 @@ test.describe('Combination check (opt-in)', () => {
     await expect.poll(() => page.evaluate(() => !!(window.LocalRegressionApp.state.artifact && window.LocalRegressionApp.state.artifact.combinationReference))).toBe(true);
     await expect(page.locator('#storeCombinationReference')).toBeChecked();
     expect(await predict(page, EX('chf_unseen_lab_kim2000.csv'))).toBeGreaterThan(0.8);
+  });
+
+  test('works with a laboratory-grouped split (calibrated on training rows, not on validation rows)', async ({ page }) => {
+    await ready(page);
+    const r = await page.evaluate(async () => {
+      const ML = window.MLCore, V = window.LRSValidation, parse = t => window.CSVEngine.parse(t, { header: true, skipEmptyLines: true }).data;
+      const rows = parse(await (await fetch('./examples/chf_sample.csv')).text()), kim = parse(await (await fetch('./examples/chf_unseen_lab_kim2000.csv')).text());
+      const labs = [...new Set(rows.map(x => x.source))].sort(), order = ML.shuffle(labs.slice(), ML.mulberry32(1)), val = [], test = []; let nv = 0, nt = 0;
+      for (const l of order) { const c = rows.filter(x => x.source === l).length; if (nt < 375) { test.push(l); nt += c; } else if (nv < 375) { val.push(l); nv += c; } }
+      const split = ML.splitRows(rows, 'chf_kw_m2', { strategy: 'source', sourceColumn: 'source', validationValues: val, testValues: test, seed: 1 });
+      const feats = ['tube_diameter_m', 'heated_length_m', 'pressure_kpa', 'mass_flux_kg_m2_s', 'outlet_quality'];
+      const tr = split.training.map(e => e.row), va = split.validation.map(e => e.row);
+      const pre = ML.fitPreprocessor(tr, feats, { numericScaling: 'standard', numericMissing: 'mean', categoricalEncoding: 'onehot', categoricalMissing: 'mode' }, ML.inferColumns(rows, Object.keys(rows[0])));
+      const ref = V.buildCombinationReference(tr, va, pre, 42), a = V.assessApplicability(kim, pre, ref);
+      return { calibration: ref.calibration, kim: a.filter(x => x.newCombination).length / a.length };
+    });
+    expect(r.calibration).toMatch(/leave-one-out within/);
+    expect(r.kim).toBeGreaterThan(0.85);   // with validation calibration this fell to 20–60%
+  });
+
+  test('repeated conditions do not drive the threshold to zero, and an unusable request says why', async ({ page }) => {
+    await ready(page);
+    const r = await page.evaluate(() => {
+      const ML = window.MLCore, V = window.LRSValidation, X = [];
+      for (let a = 0; a < 6; a++) for (let b = 0; b < 6; b++) for (let k = 0; k < 4; k++) X.push({ a: String(a), b: String(b), y: String(a + b) });
+      const cfg = { numericScaling: 'standard', numericMissing: 'mean', categoricalEncoding: 'onehot', categoricalMissing: 'mode' };
+      const pre = ML.fitPreprocessor(X, ['a', 'b'], cfg, ML.inferColumns(X, ['a', 'b', 'y']));
+      const ref = V.buildCombinationReference(X, [], pre, 1);
+      const small = V.buildCombinationReference(X.slice(0, 10), [], pre, 1);
+      return { distinct: ref.rows.length, threshold: ref.threshold, nearFlagged: V.assessApplicability([{ a: '2.3', b: '3.1' }], pre, ref)[0].newCombination, small };
+    });
+    expect(r.distinct).toBe(36);
+    expect(r.threshold).toBeGreaterThan(0.1);
+    expect(r.nearFlagged).toBe(false);
+    expect(r.small.unavailable).toMatch(/at least 20/);
+    expect(r.small.rows).toBeUndefined();   // nothing stored when unavailable
   });
 });

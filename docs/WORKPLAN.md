@@ -340,10 +340,12 @@ A single engineer, roughly one quarter. Adjust once A1 reveals the real pace.
 - **2026-11-29 — Combination check: opt-in, with a clear notice.** Privacy-preserving summaries (centroids,
   Gaussian mixtures) proved unreliable on the CHF data (detection 0–81%, swinging with scaling). Decision: an
   optional stage 4 setting, off by default, keeps a reference sample of up to 2,000 training rows (numeric inputs)
-  inside the model; stage 6 flags rows further from every reference row than 95% of validation rows
-  (`new_combination`). Positive inputs are compared on a log scale. On CHF (1,500 training rows) it flags about
-  90% of Kim 2000, 45–65% of Lee 1966 and 30–35% of Peterlongo 1966, with 4–5% false alarms. The notice says the
-  sample is in every file that contains the model. Tests: `tests/combination.spec.js`.
+  inside the model; stage 6 flags rows further from every reference row than 95% of the distinct reference rows are
+  from each other (`new_combination`; calibrated leave-one-out on the training rows — calibrating on validation rows
+  failed under grouped splits, found by independent review). Positive inputs are compared on a log scale. On CHF
+  (random split): about 90% of Kim 2000, 65–75% of Lee 1966 and 35–37% of Peterlongo 1966 flagged, with 4–5% false
+  alarms; with a laboratory-grouped split: 93–99%, 85–95% and 36–92%. The notice says the sample is in every file that
+  contains the model and how to remove it. Tests: `tests/combination.spec.js`.
 - **2026-11-29 — Independent audit accepted as the basis for corrective work.** Three independent reviews
   (scientific and ML correctness; software, security and release; documentation) found material problems.
   Work is organised as A privacy, security and trust; B statistical correctness; C CHF teaching and

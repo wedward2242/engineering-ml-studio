@@ -144,8 +144,13 @@
   // ---- Combination check (opt-in; decided by Wei Wang 2026-11-29, WORKPLAN §8) -------------------
   // The per-input range check cannot see new COMBINATIONS of conditions. This check keeps a reference
   // sample of training rows (numeric inputs only) inside the model, and flags a new row whose nearest
-  // reference row is further away than 95% of validation rows are from theirs. Inputs positive on every
-  // training row are compared on a log scale; all inputs are standardised by the training rows.
+  // reference row is further away than 95% of the reference rows are from their own nearest neighbour
+  // (leave-one-out, after removing duplicate rows). This is calibrated on the training rows themselves,
+  // not on the validation rows: under a grouped split the validation rows come from new groups, and a
+  // threshold set by them would hide exactly the new combinations the check is for (independent review,
+  // 2026-11-29). Inputs positive on every training row are compared on a log scale; all inputs are
+  // standardised by the training rows. Rows with a missing numeric input are not assessed; categorical
+  // inputs are not used.
   // It stores training rows, so it is OFF unless the user switches it on, and the app says so.
   const REFERENCE_MAX_ROWS=2000, REFERENCE_LEVEL=0.95;
   function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -169,20 +174,24 @@
   function quantileOf(values,q){const v=values.filter(Number.isFinite).sort((a,b)=>a-b);if(!v.length)return NaN;const k=Math.min(v.length-1,Math.ceil(q*v.length)-1);return v[Math.max(0,k)];}
   function buildCombinationReference(trainingRows,validationRows,preprocessor,seed){
     const features=((preprocessor&&preprocessor.features)||[]).filter(f=>f.type==='numeric').map(f=>f.name);
-    if(!features.length)return null;
+    if(!features.length)return {version:1,unavailable:'the model has no numeric inputs'};
     const complete=(trainingRows||[]).filter(r=>features.every(f=>Number.isFinite(toNumber(r[f]))));
-    if(complete.length<20)return null;
+    if(complete.length<20)return {version:1,unavailable:`only ${complete.length} training rows have every numeric input (at least 20 are needed)`};
     const log=features.map(f=>complete.every(r=>toNumber(r[f])>0));
     const t=complete.map(r=>features.map((f,j)=>log[j]?Math.log(toNumber(r[f])):toNumber(r[f])));
     const mean=features.map((_,j)=>t.reduce((s,v)=>s+v[j],0)/t.length);
-    const sd=features.map((_,j)=>Math.sqrt(t.reduce((s,v)=>s+(v[j]-mean[j])**2,0)/t.length)||1);
+    const sd=features.map((_,j)=>{const v=Math.sqrt(t.reduce((s,x)=>s+(x[j]-mean[j])**2,0)/t.length);return v>1e-12?v:1;});
     const rng=mulberry(Number(seed)||42);const order=complete.map((_,i)=>i);
     for(let i=order.length-1;i>0;i--){const k=Math.floor(rng()*(i+1));[order[i],order[k]]=[order[k],order[i]];}
-    const keep=order.slice(0,REFERENCE_MAX_ROWS).sort((a,b)=>a-b);
-    const reference={version:1,features,log,mean,sd,rows:keep.map(i=>features.map(f=>toNumber(complete[i][f]))),level:REFERENCE_LEVEL,trainingRows:complete.length,createdAt:new Date().toISOString()};
-    const validation=(validationRows||[]).map(r=>referenceVector(reference,r)).filter(Boolean);
-    if(validation.length>=20){reference.threshold=quantileOf(validation.map(z=>nearestDistance(reference,z,-1)),REFERENCE_LEVEL);reference.calibration=`${validation.length} validation rows`;}
-    else{reference.threshold=quantileOf(standardised(reference).map((z,i)=>nearestDistance(reference,z,i)),REFERENCE_LEVEL);reference.calibration='the reference rows themselves (fewer than 20 validation rows)';}
+    // Distinct rows only: repeated conditions (common in designed experiments) would otherwise give
+    // leave-one-out distances of zero and a threshold of zero.
+    const seen=new Set(),keep=[];
+    for(const i of order){const key=features.map(f=>toNumber(complete[i][f])).join('|');if(seen.has(key))continue;seen.add(key);keep.push(i);if(keep.length>=REFERENCE_MAX_ROWS)break;}
+    keep.sort((a,b)=>a-b);
+    if(keep.length<20)return {version:1,unavailable:`only ${keep.length} distinct training rows (at least 20 are needed)`};
+    const reference={version:2,features,log,mean,sd,rows:keep.map(i=>features.map(f=>toNumber(complete[i][f]))),level:REFERENCE_LEVEL,trainingRows:complete.length,createdAt:new Date().toISOString()};
+    reference.threshold=quantileOf(standardised(reference).map((z,i)=>nearestDistance(reference,z,i)),REFERENCE_LEVEL);
+    reference.calibration=`leave-one-out within ${keep.length} distinct training rows`;
     return reference;
   }
   function combinationIssue(reference,row){
@@ -190,7 +199,7 @@
     const z=referenceVector(reference,row);if(!z)return null;
     const d=nearestDistance(reference,z,-1);
     if(!(d>reference.threshold))return null;
-    return {severity:'warning',code:'new_combination',feature:null,message:`This combination of inputs is new: it is further from every training row than ${Math.round(100*(reference.level||0.95))}% of validation rows are (distance ${d.toFixed(2)}, threshold ${reference.threshold.toFixed(2)}). Each input may still be inside its range.`};
+    return {severity:'warning',code:'new_combination',feature:null,message:`This combination of inputs is new: it is further from every training row than ${Math.round(100*(reference.level||0.95))}% of training rows are from each other (distance ${d.toFixed(2)}, threshold ${reference.threshold.toFixed(2)}). Each input may still be inside its range.`};
   }
 
   function assessApplicability(rows, preprocessor, reference) {
