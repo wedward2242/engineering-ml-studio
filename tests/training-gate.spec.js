@@ -41,8 +41,8 @@ const CASES = [
   ['linear+categorical', 'house_prices_sample.csv', 'price', 'linear', {}],
 ];
 
-async function trainCase(page, [label, file, target, model, opt]) {
-  await page.goto('/?localOnly=1');
+async function trainCase(page, [label, file, target, model, opt], mode) {
+  await page.goto(mode === 'main' ? '/?localOnly=1&trainingWorker=0' : '/?localOnly=1');
   await page.waitForFunction(() => !!(window.LocalRegressionApp && window.EMSProjectShell));
   await page.locator('.top-nav [data-nav="project"]').click();
   await page.setInputFiles('#csvFile', EX(file));
@@ -61,6 +61,8 @@ async function trainCase(page, [label, file, target, model, opt]) {
   await page.click('#trainBtn');
   await expect.poll(() => page.evaluate(() => window.LocalRegressionApp.state.artifact && window.LocalRegressionApp.state.artifact.experimentId), { timeout: 240_000 }).not.toBe(before);
   // Everything computed, nothing time- or identity-dependent.
+  const runner = await page.evaluate(() => window.LocalRegressionApp.state.lastTrainingRunner);
+  expect(runner, 'where the training ran').toBe(mode);
   return page.evaluate(() => {
     const a = window.LocalRegressionApp.state.artifact;
     const rows = name => a.diagnosticData[name].map(d => [d.sourceRow, d.actual, d.prediction, d.lower, d.upper]);
@@ -75,13 +77,15 @@ async function trainCase(page, [label, file, target, model, opt]) {
   });
 }
 
-test.describe('D3b gate: training results are unchanged, bit for bit', () => {
+// Both execution paths must reproduce the baseline: the training worker (default) and the main-thread
+// fallback (?trainingWorker=0).
+for (const mode of RECORD ? ['main'] : ['worker', 'main']) test.describe(`D3b gate (${mode}): training results are unchanged, bit for bit`, () => {
   test.describe.configure({ mode: 'serial' });
   const results = {};
   for (const c of CASES) {
     test(`${c[0]}`, async ({ page }) => {
       test.setTimeout(300_000);
-      const got = JSON.parse(JSON.stringify(await trainCase(page, c)));   // as stored: plain JSON
+      const got = JSON.parse(JSON.stringify(await trainCase(page, c, mode)));   // as stored: plain JSON
       results[c[0]] = got;
       if (RECORD) return;
       const baseline = JSON.parse(fs.readFileSync(BASELINE, 'utf8'));

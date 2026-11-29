@@ -27,7 +27,7 @@
   function init() {
     ids.forEach(id => { els[id] = $(id); });
     state.jobManager = new global.LRSPlatform.JobManager();
-    state.workerClient = global.LRSWorkerClient.create(`./js/lrs-worker.js?v=${encodeURIComponent(APP_VERSION)}`);
+    state.workerClient = createWorkerClient();
     bindEvents(); setupSystemDrawers(); applyAppMode(); updateRuntimeMode(); renderIntegritySummary(); renderRecoveryPanel(); noticeEarlierRecoveryCopy(); renderModelParams(); renderSplitControls(); updateTransformHelp();
     global.addEventListener('lrs-language-change', () => {
       if (state.rows.length) { renderDataset(); updateFeatureCount(); }
@@ -1368,9 +1368,51 @@
   }
 
 
-  // Runs the compute part of a Train click (D3b). Main thread for now; the worker path is added next.
+  // Runs the compute part of a Train click (D3b): in the training worker when available, so the page
+  // stays responsive and Cancel works; otherwise, or if the worker machinery fails, on the main thread.
+  // Both run js/training-job.js, so results are identical (tests/training-gate.spec.js).
+  // ?trainingWorker=0 forces the main thread (used by tests).
+  const TRAINING_TIMEOUT_MS = 60 * 60 * 1000;
+  function trainingWorkerEnabled() {
+    const config = global.LRS_BUILD_CONFIG || {};
+    return config.trainingInWorker !== false && new URLSearchParams(location.search).get('trainingWorker') !== '0';
+  }
+  function createWorkerClient() {
+    return global.LRSWorkerClient.create(`./js/lrs-worker.js?v=${encodeURIComponent(APP_VERSION)}`);
+  }
+  function restartWorker() {
+    const old = state.workerClient; state.workerClient = createWorkerClient();
+    if (old) old.close();   // rejects its pending request
+  }
   async function runTrainingJob(job, hooks) {
-    return global.EMSTrainingJob.computeTraining(job, hooks);
+    state.lastTrainingRunner = null;   // set to 'worker' or 'main' when the result arrives
+    const client = state.workerClient;
+    if (trainingWorkerEnabled() && client && client.available) {
+      const request = client.request('TRAIN_JOB', { job }, hooks.progress, TRAINING_TIMEOUT_MS);
+      // Cancel: ask the job to stop at its next yield; if it has not stopped within 0.8 s (some loops never
+      // yield), terminate the worker and start a fresh one, which stops any model immediately.
+      let cancelSentAt = 0;
+      const watcher = setInterval(() => {
+        if (!hooks.isCancelled()) return;
+        if (!cancelSentAt) { cancelSentAt = Date.now(); request.cancel(); }
+        else if (Date.now() - cancelSentAt > 800 && state.workerClient === client) restartWorker();
+      }, 150);
+      try {
+        const result = await request;
+        state.lastTrainingRunner = 'worker';
+        return result;
+      } catch (error) {
+        if (hooks.isCancelled()) throw new Error('Training cancelled.');
+        if (error.workerKind !== 'infrastructure') throw error;
+        // The worker could not do the job: say so, and run it here instead.
+        alertUser(`Training ran on the main page because the background worker failed (${error.message}). The page may not respond until it finishes.`, 'warning');
+      } finally {
+        clearInterval(watcher);
+      }
+    }
+    const result = await global.EMSTrainingJob.computeTraining(job, hooks);
+    state.lastTrainingRunner = 'main';
+    return result;
   }
 
   function renderComparisonQueue(modelTypes, statuses) {

@@ -5,6 +5,16 @@ importScripts(`./build-config.js${self.location.search}`, `./platform-core.js${s
 
 const cancelled = new Set();
 
+// D3b: the training job (js/training-job.js) runs here, off the main thread. The engine modules are
+// loaded on the first job only, in the same order as js/bootstrap.js loads them on the page.
+let trainingLoaded = false;
+function loadTraining() {
+  if (trainingLoaded) return;
+  importScripts(...['ml-core.js', 'advanced-core.js', 'modelling-core.js', 'response-surface-core.js', 'validation-core.js', 'training-job.js']
+    .map(file => `./${file}${self.location.search}`));
+  trainingLoaded = true;
+}
+
 self.onmessage = async event => {
   const message = event.data || {};
   const requestId = message.requestId;
@@ -22,12 +32,27 @@ self.onmessage = async event => {
       if (cancelled.has(requestId)) throw new Error('Operation cancelled.');
     } else if (message.type === 'MODEL_CAPABILITIES') {
       result = self.LRSPlatform.modelDefinitions;
+    } else if (message.type === 'TRAIN_JOB') {
+      loadTraining();
+      // Progress at most every 100 ms, so reporting never becomes a cost of its own.
+      let last = 0;
+      const progress = (value, text) => {
+        const now = Date.now();
+        if (now - last < 100 && value < 1) return;
+        last = now;
+        self.postMessage({ type:'PROGRESS', requestId, progress:value, message:text });
+      };
+      // Cancellation is cooperative: CANCEL messages are processed at the trainers' existing yields.
+      result = await self.EMSTrainingJob.computeTraining(message.payload.job, { progress, isCancelled: () => cancelled.has(requestId) });
     } else {
       throw new Error(`Unsupported worker operation: ${message.type}`);
     }
     self.postMessage({ type:'RESULT', requestId, result });
   } catch (error) {
-    self.postMessage({ type:'ERROR', requestId, error:error && error.message ? error.message : String(error) });
+    // 'job': the computation itself failed (e.g. a model limit) — show it. 'infrastructure': the worker
+    // could not do the job (e.g. a result that cannot be copied) — the page falls back to the main thread.
+    const kind = error && (error.name === 'DataCloneError' || error.name === 'NetworkError') ? 'infrastructure' : 'job';
+    self.postMessage({ type:'ERROR', requestId, kind, error:error && error.message ? error.message : String(error) });
   } finally {
     cancelled.delete(requestId);
   }
