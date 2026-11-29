@@ -184,9 +184,11 @@
     const rng=mulberry(Number(seed)||42);const order=complete.map((_,i)=>i);
     for(let i=order.length-1;i>0;i--){const k=Math.floor(rng()*(i+1));[order[i],order[k]]=[order[k],order[i]];}
     // Distinct rows only: repeated conditions (common in designed experiments) would otherwise give
-    // leave-one-out distances of zero and a threshold of zero.
+    // leave-one-out distances of (nearly) zero and a threshold of (nearly) zero. Rows within 0.001
+    // standard deviations of each other on every input count as repeats, so slightly different measured
+    // values of the same nominal condition are merged too (independent review, round 2).
     const seen=new Set(),keep=[];
-    for(const i of order){const key=features.map(f=>toNumber(complete[i][f])).join('|');if(seen.has(key))continue;seen.add(key);keep.push(i);if(keep.length>=REFERENCE_MAX_ROWS)break;}
+    for(const i of order){const key=t[i].map((v,j)=>Math.round((v-mean[j])/sd[j]*1000)).join('|');if(seen.has(key))continue;seen.add(key);keep.push(i);if(keep.length>=REFERENCE_MAX_ROWS)break;}
     keep.sort((a,b)=>a-b);
     if(keep.length<20)return {version:1,unavailable:`only ${keep.length} distinct training rows (at least 20 are needed)`};
     const reference={version:2,features,log,mean,sd,rows:keep.map(i=>features.map(f=>toNumber(complete[i][f]))),level:REFERENCE_LEVEL,trainingRows:complete.length,createdAt:new Date().toISOString()};

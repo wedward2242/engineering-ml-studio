@@ -110,9 +110,14 @@ test.describe('Combination check (opt-in)', () => {
       const pre = ML.fitPreprocessor(X, ['a', 'b'], cfg, ML.inferColumns(X, ['a', 'b', 'y']));
       const ref = V.buildCombinationReference(X, [], pre, 1);
       const small = V.buildCombinationReference(X.slice(0, 10), [], pre, 1);
-      return { distinct: ref.rows.length, threshold: ref.threshold, nearFlagged: V.assessApplicability([{ a: '2.3', b: '3.1' }], pre, ref)[0].newCombination, small };
+      // Repeats measured with tiny differences (1e-6 relative) count as the same condition.
+      const J = X.map((x, i) => ({ ...x, a: String(Number(x.a) * (1 + 1e-6 * (i % 4))), b: String(Number(x.b) * (1 - 1e-6 * (i % 3))) }));
+      const jittered = V.buildCombinationReference(J, [], ML.fitPreprocessor(J, ['a', 'b'], cfg, ML.inferColumns(J, ['a', 'b', 'y'])), 1);
+      return { jitteredRows: jittered.rows.length, jitteredThreshold: jittered.threshold, distinct: ref.rows.length, threshold: ref.threshold, nearFlagged: V.assessApplicability([{ a: '2.3', b: '3.1' }], pre, ref)[0].newCombination, small };
     });
     expect(r.distinct).toBe(36);
+    expect(r.jitteredRows).toBe(36);
+    expect(r.jitteredThreshold).toBeGreaterThan(0.1);   // was ~1e-6: nearly every new row flagged
     expect(r.threshold).toBeGreaterThan(0.1);
     expect(r.nearFlagged).toBe(false);
     expect(r.small.unavailable).toMatch(/at least 20/);
