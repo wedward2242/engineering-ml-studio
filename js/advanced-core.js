@@ -129,38 +129,100 @@
     return { X, y, yMean, L: Array.from(L), alpha: Array.from(alpha), n, nll, jitterUsed, noise2 };
   }
 
+  // Hyperparameters by maximum marginal likelihood (corrected 2026-11-29, audit B5).
+  // The target is standardised inside the GP (unit variance), and the covariance is written as
+  // K = s²·(R(ℓ) + g·I), where R is the unit-amplitude kernel and g = σn²/s² the noise-to-signal
+  // ratio. For fixed (ℓ, g) the amplitude has the closed form ŝ² = yᵀ(R+gI)⁻¹y / n, so the
+  // negative log marginal likelihood can be profiled to a function of (log ℓ, log g) only:
+  //   NLL(ℓ, g) = n/2·log ŝ² + ½·log|R+gI| + n/2·(1 + log 2π).
+  // Previously the amplitude and noise were left near their raw-unit defaults (1 and 0.1), so the
+  // predictive intervals depended on the target's units: 1–15% coverage for nominal 95% on the
+  // example datasets. The search runs on a random subset of at most HP_SUBSET rows for speed; the
+  // final fit uses every (subset-mode) training row.
+  const HP_SUBSET = 250;
+  function profiledState(X, y, kernelParams, g, jitter) {
+    const n = X.length, R = new Float64Array(n * n), unit = { ...kernelParams, signalVariance: 1 };
+    for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) { const v = kernelValue(X[i], X[j], unit); R[i * n + j] = v; R[j * n + i] = v; }
+    let L = null, jitterUsed = jitter, lastError;
+    for (let attempt = 0; attempt < 8 && !L; attempt++) {
+      const A = R.slice(); for (let i = 0; i < n; i++) A[i * n + i] += g + jitterUsed;
+      try { L = cholesky(A, n); } catch (error) { lastError = error; jitterUsed *= 10; }
+    }
+    if (!L) throw lastError || new Error('GP covariance factorisation failed.');
+    const yMean = ML.mean(y), centered = Float64Array.from(y, v => v - yMean), alphaR = solveCholesky(L, centered, n);
+    let quadratic = 0, logDetHalf = 0;
+    for (let i = 0; i < n; i++) { quadratic += centered[i] * alphaR[i]; logDetHalf += Math.log(L[i * n + i]); }
+    const s2 = Math.max(1e-12, quadratic / n);
+    const nll = 0.5 * n * Math.log(s2) + logDetHalf + 0.5 * n * (1 + Math.log(2 * Math.PI));
+    return { L, alphaR, yMean, s2, nll, jitterUsed, n };
+  }
+
+  async function estimateHyperparameters(X, y, params, seed, steps, cancelCheck) {
+    const kernel = params.kernel || 'rbf', hasLength = kernel !== 'linear', jitter = Math.max(1e-12, Number(params.jitter) || 1e-8);
+    const idx = X.length > HP_SUBSET ? ML.shuffle(Array.from({ length: X.length }, (_, i) => i), ML.mulberry32(seed + 4243)).slice(0, HP_SUBSET) : null;
+    const Xh = idx ? idx.map(i => X[i]) : X, yh = idx ? idx.map(i => y[i]) : y;
+    const evaluate = (logL, logG) => {
+      try { return profiledState(Xh, yh, { ...params, lengthScale: Math.exp(logL) }, Math.exp(logG), jitter).nll; }
+      catch (_) { return Infinity; }
+    };
+    const LL = [Math.log(0.05), Math.log(50)], LG = [Math.log(1e-6), Math.log(10)];
+    const grid = (lo, hi, k) => Array.from({ length: k }, (_, i) => lo + i * (hi - lo) / (k - 1));
+    let best = { logL: 0, logG: Math.log(0.01), nll: Infinity }; const history = [];
+    for (const logL of hasLength ? grid(LL[0], LL[1], 7) : [0]) for (const logG of grid(LG[0], LG[1], 7)) {
+      if (cancelCheck && cancelCheck()) throw new Error('Training cancelled.');
+      const nll = evaluate(logL, logG); if (nll < best.nll) best = { logL, logG, nll };
+      await delay();   // keep the page responsive
+    }
+    history.push({ iteration: 0, negativeLogMarginalLikelihood: best.nll, lengthScale: Math.exp(best.logL), noiseToSignal: Math.exp(best.logG) });
+    // Pattern search around the best grid point, halving the step when no neighbour improves.
+    let step = (LG[1] - LG[0]) / 6;
+    for (let iteration = 1; iteration <= Math.max(1, steps) * 3 && step > 0.02; iteration++) {
+      if (cancelCheck && cancelCheck()) throw new Error('Training cancelled.');
+      await delay();
+      let improved = false;
+      const moves = hasLength ? [[step, 0], [-step, 0], [0, step], [0, -step]] : [[0, step], [0, -step]];
+      for (const [dL, dG] of moves) {
+        const logL = clamp(best.logL + dL, LL[0], LL[1]), logG = clamp(best.logG + dG, LG[0], LG[1]), nll = evaluate(logL, logG);
+        if (nll < best.nll - 1e-9) { best = { logL, logG, nll }; improved = true; }
+      }
+      if (!improved) step /= 2;
+      history.push({ iteration, negativeLogMarginalLikelihood: best.nll, lengthScale: Math.exp(best.logL), noiseToSignal: Math.exp(best.logG) });
+    }
+    return { lengthScale: hasLength ? Math.exp(best.logL) : Number(params.lengthScale) || 1, noiseToSignal: Math.exp(best.logG), history, rowsUsed: Xh.length };
+  }
+
   async function trainGP(X, y, params, seed, progress, cancelCheck) {
     const mode = params.gpMode || 'exact';
     let subsetSize = mode === 'exact' ? X.length : Math.max(10, Math.min(X.length, Number(params.subsetSize) || 500));
     const subsetIndices = chooseSubsetIndices(X, subsetSize, params.subsetMethod || 'farthest', seed + 19);
-    const Xs = subsetIndices.map(i => X[i]), ys = subsetIndices.map(i => y[i]);
-    const iterations = Math.max(0, Math.min(30, Number(params.optimizeIterations) || 0));
-    const rng = ML.mulberry32(seed + 793);
-    let currentParams = { ...params }, bestState = fitGPState(Xs, ys, currentParams);
-    const history = [{ iteration: 0, negativeLogMarginalLikelihood: bestState.nll, lengthScale: Number(currentParams.lengthScale)||1, signalVariance:Number(currentParams.signalVariance)||1, noiseStd:Number(currentParams.noiseStd)||0.1, rqAlpha:Number(currentParams.rqAlpha)||1 }];
-    for (let iteration = 1; iteration <= iterations; iteration++) {
-      if (cancelCheck && cancelCheck()) throw new Error('Training cancelled.');
-      const scale = Math.max(0.05, 0.6 * (1 - iteration / (iterations + 1)));
-      const proposal = { ...currentParams };
-      const optimisedNames = ['signalVariance','noiseStd'];
-      if ((currentParams.kernel || 'rbf') !== 'linear') optimisedNames.unshift('lengthScale');
-      if ((currentParams.kernel || 'rbf') === 'rq') optimisedNames.push('rqAlpha');
-      for (const name of optimisedNames) {
-        const base = Math.max(1e-8, Number(currentParams[name]) || (name === 'noiseStd' ? 0.1 : 1));
-        proposal[name] = base * Math.exp((rng() * 2 - 1) * scale);
-      }
-      try {
-        const state = fitGPState(Xs, ys, proposal);
-        if (state.nll < bestState.nll) { bestState = state; currentParams = proposal; }
-      } catch (_) { /* rejected proposal */ }
-      history.push({ iteration, negativeLogMarginalLikelihood: bestState.nll, lengthScale:Number(currentParams.lengthScale), signalVariance:Number(currentParams.signalVariance), noiseStd:Number(currentParams.noiseStd), rqAlpha:Number(currentParams.rqAlpha)||1 });
-      if (progress) progress(iteration / Math.max(1, iterations), `GP kernel optimisation ${iteration} of ${iterations}`);
+    const Xs = subsetIndices.map(i => X[i]), ysRaw = subsetIndices.map(i => y[i]);
+    const hardLimit = Math.max(50, Number(params.gpHardLimit) || 2000);
+    if (Xs.length > hardLimit) throw new Error(`Exact/subset GP state contains ${Xs.length} rows; the configured hard limit is ${hardLimit}. Use a smaller representative subset.`);
+    // Standardise the target inside the GP; predictions are transformed back (yShift, yScale).
+    const yShift = ML.mean(ysRaw), yScale = Math.sqrt(ML.variance(ysRaw, true)) || 1, ys = ysRaw.map(v => (v - yShift) / yScale);
+    const steps = Math.max(0, Math.min(30, Number(params.optimizeIterations) || 0)), jitter = Math.max(1e-12, Number(params.jitter) || 1e-8);
+    let lengthScale = Math.max(1e-6, Number(params.lengthScale) || 1), noiseToSignal, history, estimated = steps > 0, hpRows = 0;
+    if (estimated) {
+      if (progress) progress(0.1, 'GP hyperparameters: maximising the marginal likelihood');
+      const est = await estimateHyperparameters(Xs, ys, params, seed, steps, cancelCheck);
+      lengthScale = est.lengthScale; noiseToSignal = est.noiseToSignal; history = est.history; hpRows = est.rowsUsed;
       await delay();
+    } else {
+      // Fixed hyperparameters, read on the standardised target scale.
+      const signal2 = Math.max(1e-12, Number(params.signalVariance) || 1), noise = Math.max(1e-6, Number(params.noiseStd) || 0.1);
+      noiseToSignal = noise * noise / signal2; history = [];
     }
+    const kernelParams = { ...params, lengthScale };
+    const state = profiledState(Xs, ys, kernelParams, noiseToSignal, jitter);
+    // With hyperparameters fixed by the user, the amplitude is theirs too; otherwise the profiled ŝ².
+    const s2 = estimated ? state.s2 : Math.max(1e-12, Number(params.signalVariance) || 1);
+    const L = Array.from(state.L, v => v * Math.sqrt(s2)), alpha = Array.from(state.alphaR, v => v / s2);
+    if (progress) progress(1, 'GP fitted');
     return {
-      kind: 'gp', params: { ...currentParams, gpMode: mode, subsetSize: subsetIndices.length },
-      Xtrain: bestState.X, yMean: bestState.yMean, L: bestState.L, alpha: bestState.alpha,
-      noise2: bestState.noise2, jitterUsed: bestState.jitterUsed, nll: bestState.nll,
+      kind: 'gp', params: { ...params, lengthScale, signalVariance: s2, noiseStd: Math.sqrt(noiseToSignal * s2), gpMode: mode, subsetSize: subsetIndices.length,
+        hyperparameterMethod: estimated ? 'maximum marginal likelihood (profiled amplitude)' : 'fixed by user (standardised target scale)' },
+      Xtrain: Xs, yMean: state.yMean, yShift, yScale, L, alpha,
+      noise2: noiseToSignal * s2, jitterUsed: state.jitterUsed * s2, nll: state.nll, hyperparameterRows: hpRows,
       subsetIndices, trainingHistory: history,
       trainingRowsUsed: subsetIndices.length, originalTrainingRows: X.length
     };
@@ -180,7 +242,9 @@
       }
       let vv = kernelValue(row, row, model.params); for (let i = 0; i < n; i++) vv -= v[i] * v[i];
       if (includeNoise) vv += model.noise2;
-      mean.push(mu); variance.push(Math.max(0, vv));
+      // Back to the target's own scale (models saved before 2026-11-29 have no yScale: identity).
+      const scale = Number(model.yScale) || 1, shift = Number(model.yShift) || 0;
+      mean.push(shift + scale * mu); variance.push(Math.max(0, vv) * scale * scale);
     }
     return { mean, variance };
   }
@@ -408,7 +472,8 @@
     const alpha = 1 - Number(level || 0.95), loQ = alpha/2, hiQ = 1-alpha/2, z = ML.inverseNormal(1-alpha/2);
     if (model.kind === 'gp') {
       const d = gpPredictDistribution(model, X, true), lower=d.mean.map((m,i)=>m-z*Math.sqrt(d.variance[i])), upper=d.mean.map((m,i)=>m+z*Math.sqrt(d.variance[i]));
-      return { prediction:d.mean, lower, upper, standardDeviation:d.variance.map(Math.sqrt), level:Number(level||0.95), method:'Native Gaussian-process predictive interval', note:`Kernel ${model.params.kernel}; ${model.trainingRowsUsed} representative training rows` };
+      const earlier = !(Number(model.yScale) > 0);   // saved before 2026-11-29: hyperparameters were not estimated
+      return { prediction:d.mean, lower, upper, standardDeviation:d.variance.map(Math.sqrt), level:Number(level||0.95), method: earlier ? 'Native Gaussian-process predictive interval (saved by an earlier version)' : 'Native Gaussian-process predictive interval', note: earlier ? 'Retrain this model: earlier versions did not estimate the GP signal and noise levels, and their intervals were often far too narrow.' : `Kernel ${model.params.kernel}; ${model.trainingRowsUsed} representative training rows` };
     }
     if (model.kind === 'ann-ensemble') {
       const distributions = model.models.map((m,i)=>predictANNModel(m,X,false,1000+i)), margin=z*(model.residualSd||0), lower=[], upper=[];
@@ -469,7 +534,7 @@
     const trials=[];
     for(let i=0;i<candidates.length;i++){
       if(cancelCheck&&cancelCheck())throw new Error('Training cancelled.');
-      const candidate={...candidates[i],ensembleSize:1,optimizeIterations:modelType==='gp'?0:candidates[i].optimizeIterations,_validationX:modelType==='ann'?Xvalidation:undefined,_validationY:modelType==='ann'?yvalidation:undefined};
+      const candidate={...candidates[i],ensembleSize:1,_validationX:modelType==='ann'?Xvalidation:undefined,_validationY:modelType==='ann'?yvalidation:undefined};
       const model=await ML.trainModel(modelType,Xtrain,ytrain,candidate,seed+i*101,null,cancelCheck);
       const score=ML.metrics(yvalidation,ML.predict(model,Xvalidation)).rmse;
       trials.push({params:{...candidates[i]},validationRmse:score,trainingHistory:model.trainingHistory||null});
@@ -493,9 +558,19 @@
     for(let fold=0;fold<k;fold++){
       if(cancelCheck&&cancelCheck())throw new Error('Training cancelled.');
       const testIdx=indices.filter((_,i)=>i%k===fold),trainIdx=indices.filter((_,i)=>i%k!==fold),trainRows=ML.subset(usable,trainIdx),testRows=ML.subset(usable,testIdx);
-      const pre=ML.fitPreprocessor(trainRows,features,preprocessConfig,profiles),tr=ML.transformRows(trainRows,pre,target,true),te=ML.transformRows(testRows,pre,target,true);
+      // Neural networks stop early on a validation set. That set must come from the training
+      // fold, never from the held-out fold, or the fold's score is optimistically biased (audit B4,
+      // corrected 2026-11-29). As in the main pipeline, an inner validation part (20%, seeded) is held
+      // out of the training fold, and the preprocessor and target transform are fitted on the rest.
+      let fitRows=trainRows,innerValidationRows=[];
+      if(modelType==='ann'){
+        const order=ML.shuffle(Array.from({length:trainRows.length},(_,i)=>i),ML.mulberry32(seed+fold*7919+17)),nVal=Math.max(1,Math.round(0.2*trainRows.length));
+        innerValidationRows=ML.subset(trainRows,order.slice(0,nVal));fitRows=ML.subset(trainRows,order.slice(nVal));
+      }
+      const pre=ML.fitPreprocessor(fitRows,features,preprocessConfig,profiles),tr=ML.transformRows(fitRows,pre,target,true),te=ML.transformRows(testRows,pre,target,true);
       const transform=ML.fitTargetTransform(tr.y,targetTransformType),ytr=ML.applyTargetTransform(tr.y,transform);
-      const model=await ML.trainModel(modelType,tr.X,ytr,{...params,ensembleSize:1,_validationX:modelType==='ann'?te.X:undefined,_validationY:modelType==='ann'?ML.applyTargetTransform(te.y,transform):undefined,optimizeIterations:modelType==='gp'?0:params.optimizeIterations},seed+fold*1009,null,cancelCheck);
+      const va=modelType==='ann'?ML.transformRows(innerValidationRows,pre,target,true):null;
+      const model=await ML.trainModel(modelType,tr.X,ytr,{...params,ensembleSize:1,_validationX:va?va.X:undefined,_validationY:va?ML.applyTargetTransform(va.y,transform):undefined,},seed+fold*1009,null,cancelCheck);
       ML.fitSmearing(transform,ytr,ML.predict(model,tr.X));
       const predOriginal=ML.inverseTargetTransform(ML.predict(model,te.X),transform,true);foldMetrics.push(ML.metrics(te.y,predOriginal));
       if(progress)progress((fold+1)/k,`Cross-validation fold ${fold+1} of ${k}`);await delay();

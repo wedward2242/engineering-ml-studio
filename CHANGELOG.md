@@ -23,6 +23,50 @@ Not yet released: a release follows only after independent acceptance (`docs/AUD
 - Fixed: loading an approved prediction package failed for every package ("lifecycleStatus is not defined"),
   so prediction-only mode could not be used. The defect was in the inherited code.
 
+### Statistical correctness
+Each change is checked against a trusted reference (NumPy/SciPy, scikit-learn) and has a regression test
+(`tests/statistics.spec.js`).
+- **Prediction intervals now cover what they claim**, on average over new rows that resemble the data the model was
+  checked on (see the user guide, Appendix A, "How prediction intervals are calculated", for the conditions and
+  limits, e.g. Gaussian-process intervals with fewer than about 100 training rows). Linear and polynomial models use Student-t quantiles
+  with the correct degrees of freedom (the normal quantile covered about 88% at 4 degrees of freedom).
+  Ridge, elastic net, Huber, decision tree, random forest, gradient boosting, k-nearest neighbours and the
+  neural network now calibrate their intervals on the validation rows (split-conformal); before, a single
+  tree covered 67–79% for a nominal 95%, gradient boosting 81–85%, k-nearest neighbours 84–93%, and the
+  neural network's intervals were too wide.
+- **Gaussian process:** the length scale, signal variance and noise are now estimated by maximum marginal
+  likelihood. Its 95% intervals were miscalibrated in both directions — covering 1–18% of test rows on three example
+  datasets and 100% on a fourth — and now cover 93–96%, matching scikit-learn.
+- **Linear quantile regression** is now fitted exactly; its tail quantiles had stopped far from the optimum.
+- **Polynomial response surface:** tuning and cross-validation work; terms that duplicate others on the
+  training rows are detected and dropped (they gave zero-width intervals).
+- **Neural-network cross-validation** no longer uses the held-out fold for early stopping, so its scores are
+  no longer optimistic.
+- Least squares now uses a QR decomposition, which is more accurate for nearly collinear inputs.
+
+### Critical heat flux lesson and data
+- **How far does the accuracy carry?** Explore lesson 6 now compares, for the chosen model, 5-fold cross-validation
+  with rows shuffled against folds that keep whole laboratories together (the same 2,500 rows, so every metric is
+  comparable), and predictions for three laboratories the model has never seen. Each row says what it measures and
+  what it does not. The lesson no longer calls a random-split score evidence that the model "generalises".
+- **Genuinely held-out data.** The three laboratories formerly shipped as "out-of-domain" files were also inside the
+  full file and partly in the sample. They are now removed from every training file and renamed
+  `chf_unseen_lab_*.csv`. "Out of domain" is now defined (joint nearest-neighbour distance) and tested; each of their
+  inputs lies inside the training ranges, which the lesson uses to show that inside the ranges is not inside the domain.
+  Exact duplicate rows were removed. `chf_full.csv` now has 23,423 rows from 57 laboratories.
+- The applicability summary says what it checks: "Outside the training ranges", and that a row inside every range
+  can still be a new combination of conditions.
+- Explanations of training and test error now say that a test score speaks only for data collected the same way.
+
+### Documentation, compatibility and release controls
+- The model options help page matches the app (no broken links; polynomial model; how intervals are calculated).
+- Files saved by 2026.11.0 open and predict as before (tested). Intervals from GP, quantile and polynomial models
+  saved by 2026.11.0 are labelled with advice to retrain, because those fits were defective.
+- Column statistics after upload use every row, not the first 5,000.
+- The Learn page no longer scrolls sideways on phones; supported platforms are stated in the user guide.
+- The public site is deployed only after the tests pass; CI runs on Node 22.
+- Contributor documents: current status in `docs/WORKPLAN.md`, historical documents marked, index in `docs/README.md`.
+
 ## 2026.11.0 — first Engineering ML Studio release
 
 The first release under the project's own version. Earlier builds reported the inherited Local Regression

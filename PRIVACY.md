@@ -57,7 +57,7 @@ Files are written only when you ask.
 | File | Contains your data rows? |
 |---|---|
 | Project (`.mlproject`) | **Yes.** Like a recovery copy, it keeps every row's values for the inputs and target you used, with predictions and residuals. |
-| Model (`.mlmodel`) and approved package (`.mlpredict`) | Per-row results are removed. A k-nearest-neighbours or Gaussian-process model still contains training rows; an approved package also holds three example input rows used as self-tests. |
+| Model (`.mlmodel`) and approved package (`.mlpredict`) | Per-row results are removed. A k-nearest-neighbours or Gaussian-process model still contains training rows; models with calibrated (split-conformal) intervals hold the sorted sizes of their validation errors, without the rows they came from; an approved package also holds three example input rows used as self-tests. |
 | Reports and CSV exports | What the export shows: for example predictions for the rows you uploaded. |
 
 All of them can also reveal information through feature names, value ranges, categories,

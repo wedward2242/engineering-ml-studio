@@ -299,10 +299,10 @@ or a selected feature. The app reports:</p><ul>
 </ul><p>Small groups can produce unstable statistics. Group results should be
 interpreted with sample size and domain knowledge.</p><h2 id="prediction-applicability">Prediction applicability</h2><p>When a prediction CSV is uploaded, each row receives one of these
 statuses:</p><ul>
-<li><code>within-domain</code></li>
+<li><code>within-domain</code>: every numeric input inside its training range and every category seen in training (despite the name, a per-input check, not a full domain check)</li>
 <li><code>near-boundary</code></li>
 <li><code>warning</code></li>
-<li><code>outside-domain</code></li>
+<li><code>outside-domain</code>: at least one numeric input outside its training range, or a missing value that causes the row to be dropped</li>
 </ul><p>Checks include:</p><ul>
 <li>Numeric values outside fitted training ranges</li>
 <li>Numeric values within 5% of a training-range boundary</li>

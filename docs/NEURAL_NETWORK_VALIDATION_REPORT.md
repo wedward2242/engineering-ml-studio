@@ -1,5 +1,7 @@
 # Neural-network correctness & validation report
 
+> **Historical document.** A point-in-time record (neural-network validation at the time it was written; cross-validation early stopping was corrected on 2026-11-29); parts no longer describe the application. For the current state see [`WORKPLAN.md`](WORKPLAN.md) §2 and the index in [`README.md`](README.md).
+
 **Scope.** Before finalising Phase 2, the large gap between the **browser** neural-network result
 (test R² ≈ 0.99) and the **notebook** result (test R² ≈ 0.79) was audited to rule out data leakage,
 evaluation mistakes, or tuning against the test set, and to decide whether the browser neural network

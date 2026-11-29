@@ -19,12 +19,27 @@ What this script does
 ---------------------
 It reads the summer-school CSVs and writes, into ``examples/``:
 
-* ``chf_full.csv`` — every row of ``chf_ong.csv`` (24,579 rows from 60 experimental sources),
-  with all physical variables;
-* ``chf_sample.csv`` — a reproducible random sample of 2,500 rows from the full data (seed 42),
-  small enough for Explore to train instantly, keeping the source laboratory as a column;
-* ``chf_ood_kim2000.csv``, ``chf_ood_lee1966.csv``, ``chf_ood_peterlongo1966.csv`` — the three
-  out-of-domain sources, for extrapolation exercises.
+* ``chf_full.csv`` — the training pool: every row of ``chf_ong.csv`` **except** the three
+  laboratories held out below, with exact duplicate rows removed (same five inputs and the same
+  CHF; the first occurrence is kept). 57 experimental sources.
+* ``chf_sample.csv`` — a reproducible random sample of 2,500 rows of ``chf_full.csv`` (seed 42),
+  small enough for Explore to train instantly, keeping the source laboratory as a column.
+* ``chf_unseen_lab_kim2000.csv``, ``chf_unseen_lab_lee1966.csv``,
+  ``chf_unseen_lab_peterlongo1966.csv`` — three laboratories that appear in **no** training file.
+  The summer school labels them "out-of-domain" without a definition, and its own train,
+  validation and test files exclude them. Here the claim is made explicit and checked by
+  ``tests/test_chf_dataset.py``:
+
+  - *unseen laboratory*: no row or source of these files appears in ``chf_full.csv`` or
+    ``chf_sample.csv``;
+  - *out of domain*, defined jointly: in standardised log inputs (log of diameter, length,
+    pressure and mass flux; outlet quality as is), at least 85% of each laboratory's rows are
+    further from their nearest training row than 95% of training rows are from theirs.
+    Each variable on its own lies **inside** the training range, so a per-variable range
+    check would call these rows "within range" — the teaching point.
+
+Changed 2026-11-29 (independent audit, finding C2): the earlier "out-of-domain" files were also
+contained in the full file and partly in the sample, and no domain was defined.
 
 Columns are renamed to the project convention (snake_case, unit in the name); values are not
 changed. The row counter and the numeric reference ID are dropped; the reference name is kept as
@@ -86,9 +101,12 @@ SAMPLE_COLUMNS = ["tube_diameter_m", "heated_length_m", "pressure_kpa", "mass_fl
                   "chf_kw_m2", "source"]
 SAMPLE_ROWS = 2500
 SEED = 42
-OOD = {"chf_OOD_Kim2000.csv": "chf_ood_kim2000.csv",
-       "chf_OOD_Lee1966.csv": "chf_ood_lee1966.csv",
-       "chf_OOD_Peterlongo1966.csv": "chf_ood_peterlongo1966.csv"}
+# The three held-out laboratories: source file -> committed file.
+UNSEEN = {"chf_OOD_Kim2000.csv": "chf_unseen_lab_kim2000.csv",
+          "chf_OOD_Lee1966.csv": "chf_unseen_lab_lee1966.csv",
+          "chf_OOD_Peterlongo1966.csv": "chf_unseen_lab_peterlongo1966.csv"}
+INPUTS = ["tube_diameter_m", "heated_length_m", "pressure_kpa", "mass_flux_kg_m2_s", "outlet_quality"]
+DUPLICATE_KEY = INPUTS + ["chf_kw_m2"]
 
 
 def read(path):
@@ -118,6 +136,17 @@ def sample(rows, n=SAMPLE_ROWS, seed=SEED):
     return [rows[i] for i in sorted(idx)]
 
 
+def drop_duplicates(rows):
+    """Remove rows whose five inputs and CHF repeat an earlier row (the first is kept)."""
+    seen, out = set(), []
+    for row in rows:
+        key = tuple(float(row[c]) for c in DUPLICATE_KEY)
+        if key not in seen:
+            seen.add(key)
+            out.append(row)
+    return out
+
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -125,13 +154,19 @@ def main():
     parser.add_argument("--out", default=os.path.normpath(os.path.join(here, "..", "examples")))
     args = parser.parse_args()
 
-    full = read(os.path.join(args.source, "chf_ong.csv"))
+    unseen = {dst: drop_duplicates(read(os.path.join(args.source, src))) for src, dst in UNSEEN.items()}
+    held_out_sources = {row["source"] for rows in unseen.values() for row in rows}
+    everything = read(os.path.join(args.source, "chf_ong.csv"))
+    pool = [row for row in everything if row["source"] not in held_out_sources]
+    full = drop_duplicates(pool)
     write(os.path.join(args.out, "chf_full.csv"), full, FULL_COLUMNS)
     write(os.path.join(args.out, "chf_sample.csv"), sample(full), SAMPLE_COLUMNS)
-    for src, dst in OOD.items():
-        write(os.path.join(args.out, dst), read(os.path.join(args.source, src)), FULL_COLUMNS)
-    print(f"Wrote chf_full.csv ({len(full)} rows), chf_sample.csv ({SAMPLE_ROWS} rows, seed {SEED}) "
-          f"and {len(OOD)} out-of-domain files to {args.out}")
+    for dst, rows in unseen.items():
+        write(os.path.join(args.out, dst), rows, FULL_COLUMNS)
+    print(f"Wrote chf_full.csv ({len(full)} rows from {len({r['source'] for r in full})} sources; "
+          f"{len(everything) - len(pool)} rows of held-out laboratories and {len(pool) - len(full)} duplicate rows removed), "
+          f"chf_sample.csv ({SAMPLE_ROWS} rows, seed {SEED}) and "
+          + ", ".join(f"{dst} ({len(rows)} rows)" for dst, rows in unseen.items()) + f" to {args.out}")
 
 
 if __name__ == "__main__":

@@ -29,35 +29,49 @@ Read [`PRODUCT_VISION.md`](PRODUCT_VISION.md) and [`../ROADMAP.md`](../ROADMAP.m
 
 ## 2. Where it is today (honest status)
 
+*Rewritten 2026-11-29, after the independent audit of release 2026.11.0 and its remediation
+([`docs/AUDIT_REMEDIATION.md`](AUDIT_REMEDIATION.md)). Release 2026.11.1 waits for independent acceptance.*
+
 Live at <https://weiwangstfc.github.io/engineering-ml-studio/>, deployed from `main` by
-`.github/workflows/pages.yml`. Apache-2.0. 119 Playwright tests + 33 Python tests, green in CI.
+`.github/workflows/pages.yml` once the tests pass. Apache-2.0. 209 Playwright tests in 12 files and
+108 Python tests.
 
-**What works well**
+**What works**
 
-- Five modes — Home, Explore, Project, Learn, About — routed by `js/modes.js`.
-- **Explore**: a four-stage, problem-led guided flow (understand → choose approach → train and
-  compare → interpret), with plain-language result explanations.
-- **Project**: six user-facing stages presented over the eight inherited panels by
-  `js/project-shell.js`, a thin presentation layer. Progressive disclosure for advanced controls.
-- **Learn**: one guided Jupyter notebook reproducing the Explore pressure-drop workflow in Python.
-- Inherited and mature: eleven regression models, diagnostics, prediction intervals, model
-  comparison, validation, an approval workflow, monitoring/revalidation records.
-- Everything runs client-side. No backend, no accounts, no telemetry, no data upload.
-- `?localOnly=1` forces bundled libraries — genuinely offline, asserted by tests.
+- Five modes — Home, Explore, Learn, Project, About — routed by `js/modes.js`.
+- **Explore**: six guided lessons (pipe pressure drop, steel yield strength, convective cooling, orifice
+  flow, a nonlinear signal, and real critical-heat-flux measurements), each understand → choose → train
+  and compare → interpret, with explanations where results first appear. The CHF lesson shows how far
+  accuracy carries: random versus laboratory-grouped cross-validation and three unseen laboratories.
+- **Learn**: two Python notebooks (pipe; steel), "Preparing your own data", "Beyond this tool".
+- **Project**: six stages over the inherited panels, with in-context guidance, a file check after upload,
+  twelve regression models (the polynomial response surface added 2026-11-27), model comparison,
+  validation, approval, prediction-only operation and monitoring.
+- **Statistics corrected and checked against references (2026-11-29):** Student-t intervals with QR least
+  squares and aliasing detection; Gaussian-process hyperparameters by maximum marginal likelihood; exact
+  quantile regression; split-conformal intervals for models without an interval theory; coverage of all
+  twelve models' 95% intervals measured at 0.88–0.96 on five datasets.
+- **Privacy:** everything runs in the browser; all libraries are bundled and nothing is loaded from other
+  sites; nothing is kept in the browser unless *Local recovery* is switched on. The documents say
+  plainly that project files contain each row's values for the inputs and target used.
+- One version (`js/build-config.js`, calendar versioning); every asset is cache-busted.
+- Files saved by 2026.11.0 still open (tested with fixtures written by that release).
 
-**The honest gaps** — these are what the plan addresses
+**Open gaps and limits**
 
-| Gap | Evidence |
+| Gap | Where it is tracked |
 |---|---|
-| **Only one engineering example exists.** `EXAMPLES` in `js/explore.js` has two entries: pipe pressure drop, and a generic "nonlinear signal" that is not an engineering problem at all. A platform for "mechanics, heat transfer and fluids" currently demonstrates fluids only. | `js/explore.js:35,73` |
-| Inherited sample data is not engineering data — `house_prices_sample.csv`, two synthetic `nonlinear_*` files. | `examples/` |
-| **One notebook**, covering the same single dataset as Explore. | `notebooks/` |
-| **Aim 2 is the least developed.** Project mode presents the inherited workflow well, but offers nothing to help someone start *their own* project: no templates, no worked end-to-end example, thin guidance on bringing messy real data. | `ROADMAP.md` Phase 3 |
-| Training runs on the **main thread** despite worker plumbing existing; large CSVs will freeze the tab. (**D3, approved**.) | `docs/ARCHITECTURE_AUDIT.md`, "Deployment" section |
-| The CSV accept limit (200,000 rows) is ~10× what any model can train on and 100× the Gaussian process limit, so oversized data fails late and cryptically instead of at load. (**C1**.) | `js/security-core.js:5` vs `js/advanced-core.js:105` |
-| Tests run **chromium only**. | `playwright.config.js` |
-| The app still reports the inherited version **v1.0.11**; the project has no version of its own. | `index.html` footer, `js/approval-core.js` |
-| No accessibility audit has been done. | — |
+| Training runs on the browser's main thread; k-nearest neighbours and the neural network can freeze the page for about a minute on ~10,000 rows. | D3b |
+| Tests run in Chromium only. | D4 |
+| No accessibility audit yet; narrow screens are best effort (the app is designed for desktop and laptop browsers). | D1, D2 |
+| The guided pages are English-only; new privacy and recovery strings are not translated. | D6, audit A12 |
+| The applicability check is per input; it cannot see new combinations of conditions. | §8 open item 4 |
+| Conformal intervals have constant width and are calibrated on the validation rows that tuning also uses; GP intervals tend to be too narrow below about 100 training rows. | User guide, Appendix A |
+| Project templates, a worked end-to-end project, save/resume UX and data-quality follow-through. | C2–C5 |
+| `docs/` mixes living documents with point-in-time phase plans (now marked as historical). | F2 |
+
+Items done since this plan was first written: A1–A6, B1–B5, C1, D3a, D5 (in part), E1, E3, E4, F1, F3,
+F5, and the 2026-11-29 audit remediation (workstreams A–D of that work).
 
 ---
 
@@ -269,7 +283,7 @@ attends the courses. Wei Wang to confirm or replace it — see §8.*
 | ID | Task | Est. |
 |---|---|---|
 | **E1** | **Shareable deep links.** `#explore/pipe` or equivalent, so an instructor can send students straight to one activity. Extends the existing hash routing in `js/modes.js`; keep unknown routes falling back to Home as they do now. | 2–3 d |
-| **E2** | **Classroom offline mode.** `?localOnly=1` already forces bundled libraries — verify it end to end on a genuinely offline machine, document it as the recommended classroom setting, and test that no CDN request escapes. Teaching rooms have bad wifi. | 2 d |
+| **E2** | **Classroom offline mode.** *(Since 2026-11-29 the app always uses its bundled libraries; `?localOnly=1` is no longer needed.)* Bundled libraries — verify it end to end on a genuinely offline machine, document it as the recommended classroom setting, and test that no CDN request escapes. Teaching rooms have bad wifi. | 2 d |
 | **E3** | **Reproducibility surfaced in the UI.** Seeds and split settings should be visible and stated in exports, so thirty students can be expected to get the same numbers. Read-only surfacing — do not change defaults. | 2 d |
 | **E4** | **Instructor-facing boundary note.** A short `COURSE_MATERIALS.md` stating what belongs in this repo versus the private course repo, so the line does not blur as the platform grows. | 0.5 d |
 
@@ -318,6 +332,13 @@ A single engineer, roughly one quarter. Adjust once A1 reveals the real pace.
 ## 8. Decisions needed from Wei Wang
 
 ### Still open
+
+4. **Joint-distance applicability check (proposal, 2026-11-29).** Project mode's applicability check tests each
+   input against its training range. It cannot see new *combinations* of conditions: the CHF unseen-laboratory
+   rows pass it while errors are larger (very much so for Kim 2000). A nearest-neighbour distance check (as in Explore lesson 6) would
+   catch them, but needs reference training rows inside saved models and approved packages, i.e. more of the
+   user's data in shared files. Decision needed: accept that privacy cost (perhaps opt-in), use a privacy-preserving
+   summary (e.g. a coarse density grid), or keep the documented limitation.
 
 3. **Sequencing** — accept ~14 weeks, or defer B3 and D4 to land at 13? See the note under §7.
 

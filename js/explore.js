@@ -222,8 +222,9 @@
       unit: 'kW/m²',
       intro: 'When water boils in a heated tube — as in a reactor fuel channel or a steam generator — there is a heat flux beyond which the wall suddenly dries out ' +
         'and its temperature jumps. This <strong>critical heat flux (CHF)</strong> is a key safety limit. Unlike the earlier lessons, these are ' +
-        '<strong>real measurements</strong>: 2,500 rows drawn from over fifty published experiments. Expect what synthetic data hides — scatter between ' +
-        'laboratories, uneven coverage of conditions, and relationships that no single simple formula captures.',
+        '<strong>real measurements</strong>: 2,500 rows drawn from a pool of 57 published experiments. Expect what synthetic data hides — scatter between ' +
+        'laboratories, uneven coverage of conditions, and relationships that no single simple formula captures. After training, stage 4 asks the ' +
+        'question that matters for real data: <strong>how far does the accuracy carry</strong> — to a new laboratory, and to conditions the data never covered?',
       inputs: [
         { name: 'mass_flux_kg_m2_s', label: 'Mass flux', unit: 'kg/(m²·s)' },
         { name: 'pressure_kpa', label: 'Pressure', unit: 'kPa' },
@@ -242,8 +243,15 @@
         { feature: 'heated_length_m', label: 'heated length', direction: 'decrease' },
         { feature: 'pressure_kpa', label: 'pressure', direction: 'decrease' }
       ],
-      rangeText: 'A reproducible 2,500-row sample (seed 42) of the 24,579-row NRC CHF database: pressure 0.1–20 MPa, mass flux up to about 8,000 kg/(m²·s), ' +
-        'outlet quality from subcooled (negative) to nearly dry, tube diameters 2–16 mm. The full dataset and three out-of-domain sources are in the examples folder for Project mode.',
+      rangeText: 'A reproducible 2,500-row sample (seed 42) of 23,423 rows from 57 laboratories in the NRC CHF database: pressure 0.1–20 MPa, mass flux up to about 8,000 kg/(m²·s), ' +
+        'outlet quality from subcooled (negative) to nearly dry, tube diameters 2–16 mm. Three further laboratories are kept out of every training file, to test the model on data it has never seen.',
+      // Teaching the limits of a random split on grouped, real data (audit C1, 2026-11-29).
+      groupColumn: 'source',
+      heldOut: [
+        { file: './examples/chf_unseen_lab_kim2000.csv', label: 'Kim et al. 2000' },
+        { file: './examples/chf_unseen_lab_lee1966.csv', label: 'Lee 1966' },
+        { file: './examples/chf_unseen_lab_peterlongo1966.csv', label: 'Peterlongo et al. 1966' }
+      ],
       disclaimer: 'These are <strong>real experimental data</strong> (U.S. NRC CHF database, basis of the 2006 CHF look-up table; CC0-1.0), provided for teaching ' +
         'machine-learning practice. A model trained here is <strong>not a validated CHF correlation</strong> and must not be used for design or safety analysis, ' +
         'which require validated methods and the applicable regulatory processes.',
@@ -803,9 +811,9 @@
   }
 
   // --- Stage 3: the shared training pipeline (reuses MLCore + LRSPlatform) --------
-  function runPipeline(dataset, modelType, params) {
+  function runPipeline(dataset, modelType, params, splitConfig) {
     var ML = global.MLCore;
-    var split = ML.splitRows(dataset.rows, dataset.target, SPLIT);
+    var split = ML.splitRows(dataset.rows, dataset.target, splitConfig || SPLIT);
     var rawTrain = split.training.map(function (e) { return e.row; });
     var rawValidation = (split.validation || []).map(function (e) { return e.row; });
     var rawTest = split.test.map(function (e) { return e.row; });
@@ -926,6 +934,7 @@
       renderLossCurve(state.focusModel);
       renderInterpretation(state.focusModel);
       renderEngineering(state.focusModel);
+      renderGeneralisation(state.focusModel);
       var next = el('exploreToStage4');
       if (next) next.disabled = false;
       renderRail();
@@ -1252,7 +1261,7 @@
     var ratio = testRmse / trainRmse;
     if (ratio > 1.5) return { level: 'high', text: 'Test error is much larger than training error (about ' + ratio.toFixed(1) + '×). This suggests overfitting: the model has partly memorised the training data, so a low training error alone is not enough — the test error is what matters.' };
     if (ratio > 1.2) return { level: 'medium', text: 'Test error is somewhat larger than training error (about ' + ratio.toFixed(1) + '×). There may be mild overfitting, so judge the model by its test error, not its training error.' };
-    return { level: 'low', text: 'Training and test errors are similar, which suggests the model generalises reasonably to unseen rows. Note that a low training error on its own is never enough — the test error is what shows real performance.' };
+    return { level: 'low', text: 'Training and test errors are similar, which suggests the model generalises reasonably to new rows like the ones it was trained on. Note that a low training error on its own is never enough — the test error is what shows real performance — and that it only speaks for data collected the same way.' };
   }
 
   // One source for the metric definitions, used both where the terms first appear (the
@@ -1272,7 +1281,8 @@
         'Unlike RMSE it does not give extra weight to large errors, so it is never larger than RMSE. Comparing the two is useful: ' +
         'when RMSE is much larger than MAE, a handful of big misses dominate — worth finding out which rows they are.',
       gap: 'The training error is measured on rows the model learned from, so it is optimistic. The test error is measured on rows ' +
-        'held back from training, so it is an honest estimate of performance on new data. A test error much larger than the training ' +
+        'held back from training, so it is an honest estimate of performance on new rows like the training rows — drawn at random from the same data. ' +
+        'It says nothing about data collected differently: another laboratory, other conditions. A test error much larger than the training ' +
         'error means the model has learned quirks of its training rows that do not carry over — that is overfitting. ' +
         'A small gap is normal; the size of the gap is what matters.'
     };
@@ -1309,7 +1319,8 @@
       title: 'How good is the fit? (R² = ' + fmtR2(testR2) + ')',
       body: (isFinite(testR2) && testR2 >= 0
         ? ('On the ' + nTest + ' test rows the model explains about ' + pct(testR2) + ' of the variation in ' +
-           escapeHtml(target) + ' — a ' + r2Quality(testR2) + ' fit.')
+           escapeHtml(target) + ' — a ' + r2Quality(testR2) + ' fit' +
+           (ex.realData ? ' on rows from the same laboratories as the training rows. How far that carries is checked below.' : '.'))
         : ('On the ' + nTest + ' test rows the fit is ' + r2Quality(testR2) + ': worse than simply predicting the average ' +
            escapeHtml(target) + ' every time.')),
       explain: defs.r2
@@ -1612,6 +1623,190 @@
     return next ? !next.disabled : trainedTypes().length > 0;
   }
 
+  // --- Stage 4 (real data only): how far does the accuracy carry? -------------------
+  // Audit C1 (2026-11-29): a random split of rows from 57 laboratories scores rows from the same
+  // laboratories, so it overstates how a model does on a new laboratory or on conditions the data
+  // never covered. This compares, for the same model and settings:
+  //   1. the random split already shown;
+  //   2. a split that holds out whole laboratories (seeded), retraining once;
+  //   3. three laboratories kept out of every training file, which also lie outside the data's
+  //      joint domain (definition below and in scripts/prepare_chf_datasets.py).
+  // It also shows why "inside the training ranges" is not "inside the domain".
+  var generalisationCache = {};
+
+  function renderGeneralisation(modelType) {
+    var host = el('exploreGeneralisation');
+    if (!host) return;
+    var ex = exampleByKey(state.exampleKey);
+    var res = state.results[modelType];
+    if (!ex.heldOut || !res) { host.hidden = true; host.innerHTML = ''; return; }
+    host.hidden = false;
+    var cacheKey = ex.key + ':' + modelType;
+    var intro = '<h3>How far does this accuracy carry?</h3>' +
+      '<p>The test score above comes from a <strong>random split</strong>: test rows were drawn from the same laboratories as the training rows. ' +
+      'Rows from one experiment resemble each other, so the model is partly recognising laboratories it has already seen. ' +
+      'Real use is harder: a new laboratory, or conditions the data never covered. This check measures both, for the same ' +
+      escapeHtml(MODEL_LABELS[modelType]) + ' and settings.</p>';
+    if (generalisationCache[cacheKey]) { host.innerHTML = intro + generalisationTable(generalisationCache[cacheKey], ex); return; }
+    host.innerHTML = intro + '<p><button class="button primary" type="button" id="exploreGeneralisationBtn">Check how far it carries (10 more fits; may take a minute)</button></p>';
+    el('exploreGeneralisationBtn').addEventListener('click', function () {
+      var button = el('exploreGeneralisationBtn');
+      button.disabled = true; button.textContent = 'Cross-validating…';
+      runGeneralisation(ex, modelType, res, function (done, total) { button.textContent = 'Cross-validating: fit ' + done + ' of ' + total + '…'; }).then(function (result) {
+        generalisationCache[cacheKey] = result;
+        if (state.focusModel === modelType) host.innerHTML = intro + generalisationTable(result, ex);
+      }).catch(function (error) {
+        host.innerHTML = intro + '<p class="fine-print">The check could not run: ' + escapeHtml(error.message) + '</p>';
+      });
+    });
+  }
+
+  // Fold labels for 5-fold cross-validation on all rows: random folds, or folds made of whole
+  // laboratories (each laboratory in one fold, balanced by row count). Scoring the SAME rows both
+  // ways makes every metric comparable; a single grouped split is too noisy to teach from.
+  var CV_FOLDS = 5;
+  function randomFolds(n, seed) {
+    var order = global.MLCore.shuffle(Array.from({ length: n }, function (_, i) { return i; }), global.MLCore.mulberry32(seed + 31));
+    var fold = new Array(n); order.forEach(function (rowIndex, k) { fold[rowIndex] = k % CV_FOLDS; }); return fold;
+  }
+  function laboratoryFolds(rows, column, seed) {
+    var counts = {}; rows.forEach(function (r) { var k = String(r[column]); counts[k] = (counts[k] || 0) + 1; });
+    var labs = global.MLCore.shuffle(Object.keys(counts).sort(), global.MLCore.mulberry32(seed + 77));
+    labs.sort(function (a, b) { return counts[b] - counts[a]; });   // largest first, then fill the emptiest fold
+    var size = new Array(CV_FOLDS).fill(0), labFold = {};
+    labs.forEach(function (lab) { var f = size.indexOf(Math.min.apply(null, size)); labFold[lab] = f; size[f] += counts[lab]; });
+    return rows.map(function (r) { return labFold[String(r[column])]; });
+  }
+
+  // Out-of-fold predictions for every row, with the same preprocessing and model settings as the
+  // lesson. A neural network early-stops on an inner validation part of each training fold.
+  function outOfFold(dataset, modelType, params, folds, onFold) {
+    var ML = global.MLCore, adapter = global.LRSPlatform.getModelAdapter(modelType);
+    var prediction = new Array(dataset.rows.length), f = 0;
+    var next = function () {
+      if (f >= CV_FOLDS) return Promise.resolve(prediction);
+      var fold = f++, trainRows = [], testIdx = [];
+      dataset.rows.forEach(function (r, i) { if (folds[i] === fold) testIdx.push(i); else trainRows.push(r); });
+      var validationRows = [];
+      if (modelType === 'ann') {
+        var order = ML.shuffle(trainRows.map(function (_, i) { return i; }), ML.mulberry32(SEED + fold));
+        var nVal = Math.round(0.15 * trainRows.length), keep = new Set(order.slice(nVal));
+        validationRows = order.slice(0, nVal).map(function (i) { return trainRows[i]; });
+        trainRows = trainRows.filter(function (_, i) { return keep.has(i); });
+      }
+      var pre = ML.fitPreprocessor(trainRows, dataset.features, PREPROCESS, dataset.profiles);
+      var tTrain = ML.transformRows(trainRows, pre, dataset.target, true), tt = ML.fitTargetTransform(tTrain.y, 'none');
+      var fitParams = params;
+      if (validationRows.length) { var tVal = ML.transformRows(validationRows, pre, dataset.target, true); fitParams = Object.assign({}, params, { _validationX: tVal.X, _validationY: ML.applyTargetTransform(tVal.y, tt) }); }
+      return Promise.resolve(adapter.fit(tTrain.X, ML.applyTargetTransform(tTrain.y, tt), fitParams, SEED)).then(function (model) {
+        var tTest = ML.transformRows(testIdx.map(function (i) { return dataset.rows[i]; }), pre, dataset.target, true);
+        var p = ML.inverseTargetTransform(adapter.predict(model, tTest.X), tt, true);
+        // transformRows keeps rows in order and drops none here (no missing values in this dataset).
+        testIdx.forEach(function (rowIndex, k) { prediction[rowIndex] = p[k]; });
+        if (onFold) onFold(f);
+        return new Promise(function (resolve) { setTimeout(resolve, 0); }).then(next);
+      });
+    };
+    return next();
+  }
+
+  function loadRows(file) {
+    return fetch(file).then(function (response) {
+      if (!response.ok) throw new Error('Could not load ' + file + ' (' + response.status + ').');
+      return response.text();
+    }).then(function (text) {
+      return (global.CSVEngine.parse(text, { header: true, skipEmptyLines: true }).data || []).filter(function (row) { return row && Object.keys(row).length; });
+    });
+  }
+
+  // Joint domain, as in scripts/prepare_chf_datasets.py: log of every input that is positive on
+  // all training rows, standardised by the training rows; a row is outside when its nearest
+  // training row is further away than 95% of training rows are from their own nearest neighbour.
+  function jointDomain(trainRows, features) {
+    var ML = global.MLCore;
+    var useLog = features.map(function (f) { return trainRows.every(function (r) { return ML.toNumber(r[f]) > 0; }); });
+    var vec = function (r) { return features.map(function (f, j) { var v = ML.toNumber(r[f]); return useLog[j] ? Math.log(v) : v; }); };
+    var T = trainRows.map(vec);
+    var mu = features.map(function (_, j) { return ML.mean(T.map(function (t) { return t[j]; })); });
+    var sd = features.map(function (_, j) { return Math.sqrt(ML.variance(T.map(function (t) { return t[j]; }))) || 1; });
+    var Z = T.map(function (t) { return t.map(function (v, j) { return (v - mu[j]) / sd[j]; }); });
+    var nearest = function (z, skip) {
+      var best = Infinity;
+      for (var i = 0; i < Z.length; i++) { if (i === skip) continue; var d = 0; for (var j = 0; j < z.length; j++) { var e = z[j] - Z[i][j]; d += e * e; } if (d < best) best = d; }
+      return Math.sqrt(best);
+    };
+    var own = Z.map(function (z, i) { return nearest(z, i); });
+    var threshold = ML.quantile(own, 0.95);
+    var lo = features.map(function (f) { return Math.min.apply(null, trainRows.map(function (r) { return ML.toNumber(r[f]); })); });
+    var hi = features.map(function (f) { return Math.max.apply(null, trainRows.map(function (r) { return ML.toNumber(r[f]); })); });
+    return {
+      insideRanges: function (r) { return features.every(function (f, j) { var v = ML.toNumber(r[f]); return v >= lo[j] && v <= hi[j]; }); },
+      outsideJoint: function (r) { var z = vec(r).map(function (v, j) { return (v - mu[j]) / sd[j]; }); return nearest(z, -1) > threshold; }
+    };
+  }
+
+  function summaryMetrics(actual, predicted) {
+    var m = global.MLCore.metrics(actual, predicted);
+    var rel = actual.map(function (a, i) { return Math.abs((predicted[i] - a) / a); }).filter(isFinite);
+    m.relative = global.MLCore.median(rel);
+    return m;
+  }
+
+  function runGeneralisation(ex, modelType, res, onProgress) {
+    var ML = global.MLCore, dataset = state.dataset;
+    var actual = dataset.rows.map(function (r) { return ML.toNumber(r[dataset.target]); });
+    var done = 0, progress = function () { done++; if (onProgress) onProgress(done, 2 * CV_FOLDS); };
+    var random, grouped;
+    return outOfFold(dataset, modelType, res.params, randomFolds(dataset.rows.length, SEED), progress).then(function (p) {
+      random = p;
+      return outOfFold(dataset, modelType, res.params, laboratoryFolds(dataset.rows, ex.groupColumn, SEED), progress);
+    }).then(function (p) {
+      grouped = p;
+      return Promise.all(ex.heldOut.map(function (h) { return loadRows(h.file); }));
+    }).then(function (labs) {
+      var domain = jointDomain(res.rawTrain, res.features);
+      var perLab = labs.map(function (rows, i) {
+        var t = ML.transformRows(rows, res.pre, res.target, true);
+        var pred = ML.inverseTargetTransform(res.adapter.predict(res.model, t.X), res.tt, true);
+        return { label: ex.heldOut[i].label, rows: rows, metrics: summaryMetrics(t.y, pred), actual: t.y, predicted: pred,
+          outsideShare: rows.filter(domain.outsideJoint).length / rows.length };
+      });
+      var allActual = [], allPred = [], allRows = [];
+      perLab.forEach(function (l) { allActual = allActual.concat(l.actual); allPred = allPred.concat(l.predicted); allRows = allRows.concat(l.rows); });
+      return {
+        rows: dataset.rows.length, trainRows: res.rawTrain.length, laboratories: new Set(dataset.rows.map(function (r) { return String(r[ex.groupColumn]); })).size,
+        random: summaryMetrics(actual, random), grouped: summaryMetrics(actual, grouped),
+        unseen: summaryMetrics(allActual, allPred), perLab: perLab, unseenRows: allRows.length,
+        insideRangesShare: allRows.filter(domain.insideRanges).length / allRows.length,
+        outsideJointShare: allRows.filter(domain.outsideJoint).length / allRows.length
+      };
+    });
+  }
+
+  function generalisationTable(r, ex) {
+    var unit = currentUnit(), pct = function (x) { return Math.round(100 * x) + '%'; };
+    var row = function (name, measures, notMeasures, m, r2Cell) {
+      return '<tr><th scope="row">' + name + '</th><td>' + measures + '</td><td>' + notMeasures + '</td><td><strong>' + pct(m.relative) + '</strong></td><td>' +
+        fmt(m.rmse) + '</td><td>' + (r2Cell || fmt(m.r2)) + '</td></tr>';
+    };
+    var perLabR2 = r.perLab.map(function (l) { return fmt(l.metrics.r2); }).join(' / ');
+    return '<div class="explore-table-wrap"><table class="explore-table explore-generalisation-table"><thead><tr><th>Test rows</th><th>What it measures</th><th>What it does not measure</th>' +
+      '<th>Median relative error</th><th>RMSE' + (unit ? ' (' + escapeHtml(unit) + ')' : '') + '</th><th>R²</th></tr></thead><tbody>' +
+      row('Random folds: rows shuffled (' + r.rows + ' rows)', 'New rows from the <em>same</em> laboratories, under conditions like the training rows. This is what the random split above measures.', 'How the model does for a laboratory it has not seen: rows from one experiment are alike, so the score is flattering.', r.random) +
+      row('Laboratory folds: whole laboratories held out (same ' + r.rows + ' rows, ' + r.laboratories + ' laboratories)', 'Laboratories not used for training. Each laboratory also covers its own region of conditions, so holding one out removes part of the coverage too.', 'Conditions well outside what the data covers as a whole.', r.grouped) +
+      row('Three unseen laboratories, mostly outside the joint domain (' + r.unseenRows + ' rows)', 'New experimental programmes, most of whose <em>combinations</em> of conditions the training data never covered.', 'Anything further away still. Three laboratories are a small sample, and they differ: most of the extra error comes from one of them (see below).', r.unseen, perLabR2 + ' <span class="fine-print">(per laboratory)</span>') +
+      '</tbody></table></div>' +
+      '<p><strong>How to read it.</strong> The first two rows score the <em>same</em> ' + r.rows + ' rows by 5-fold cross-validation — once with rows shuffled into folds, once with whole laboratories kept together — ' +
+      'so every column compares like with like; the gap between them is what a familiar laboratory, and the conditions it covers, was worth. The median relative error, the middle value of |predicted − measured| / measured, ' +
+      'also compares fairly with the unseen laboratories, whose CHF levels differ; RMSE and R² do not. R² is shown per laboratory for those, because pooling laboratories with different CHF levels inflates it.</p>' +
+      '<p><strong>Inside the ranges is not inside the domain.</strong> Of the ' + r.unseenRows + ' unseen-laboratory rows, <strong>' + pct(r.insideRangesShare) +
+      '</strong> have every input inside the training ranges, so a range check would call them “within range”. Yet <strong>' + pct(r.outsideJointShare) +
+      '</strong> are further from any training row than 95% of training rows are from each other: together, their conditions are new, and the model is extrapolating. ' +
+      'Project mode’s applicability check tests ranges only, so treat its “within observed ranges” as necessary, not sufficient.</p>' +
+      '<p class="fine-print">Per unseen laboratory (model trained on the random split above; outside share measured against its ' + r.trainRows + ' training rows): ' + r.perLab.map(function (l) { return escapeHtml(l.label) + ': median relative error ' + pct(l.metrics.relative) + ', R² ' + fmt(l.metrics.r2) + ', ' + pct(l.outsideShare) + ' outside the joint domain'; }).join(' · ') +
+      '. A model that only does well on the random split has learned these laboratories, not critical heat flux. None of these numbers makes it a validated CHF correlation.</p>';
+  }
+
   function renderRail() {
     var steps = el('exploreSteps');
     if (steps) {
@@ -1852,6 +2047,7 @@
       renderLossCurve(state.focusModel);
       renderInterpretation(state.focusModel);
       renderEngineering(state.focusModel);
+      renderGeneralisation(state.focusModel);
     });
 
     var trainBtn = el('exploreTrainBtn'); if (trainBtn) trainBtn.addEventListener('click', function () { train(); });

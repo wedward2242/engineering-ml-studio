@@ -670,6 +670,38 @@ test.describe('Engineering ML Studio — Phase 1 landing + problem-led Explore',
     await expect(page.locator('#explore-stage-4')).not.toContainText('synthetic');
   });
 
+  test('L6. the CHF lesson shows how far its accuracy carries: random split, laboratories held out, unseen laboratories', async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.goto('/?localOnly=1#explore/chf');
+    await appReady(page);
+    await page.locator('#exploreSteps .explore-step[data-stage="2"]').click();
+    await page.locator('input[name="exploreApproach"][value="flexible"]').check();
+    await page.locator('#exploreSteps .explore-step[data-stage="3"]').click();
+    await page.click('#exploreTrainBtn');
+    await expect(page.locator('#exploreComparison tbody tr, #exploreInterpretation .explore-card').first()).toBeVisible({ timeout: 60000 });
+    await page.click('#exploreToStage4');
+    const box = page.locator('#exploreGeneralisation');
+    await expect(box).toBeVisible();
+    await expect(box).toContainText('random split');
+    await box.getByRole('button', { name: /Check how far it carries/ }).click();
+    await expect(box.locator('table tbody tr')).toHaveCount(3, { timeout: 120000 });
+    await expect(box).toContainText('Inside the ranges is not inside the domain');
+    // Columns: what it measures, what it does not, median relative error, RMSE, R².
+    const cell = async (i, j) => (await box.locator('table tbody tr').nth(i).locator('td').nth(j).innerText()).trim();
+    const rel = [await cell(0, 2), await cell(1, 2), await cell(2, 2)].map(parseFloat);
+    const rmse = [await cell(0, 3), await cell(1, 3)].map(parseFloat);
+    // Audit C1: scored on the same rows, keeping laboratories together costs accuracy (the random
+    // split flatters), and three laboratories outside the joint domain cost much more.
+    expect(rmse[1]).toBeGreaterThan(1.1 * rmse[0]);
+    expect(rel[1]).toBeGreaterThanOrEqual(rel[0]);
+    expect(rel[2]).toBeGreaterThan(1.3 * rel[1]);
+    const text = await box.innerText();
+    const inside = Number(/(\d+)%\s+have every input inside the training ranges/.exec(text)[1]);
+    const outside = Number(/(\d+)%\s+are further from any training row/.exec(text)[1]);
+    expect(inside).toBeGreaterThanOrEqual(90);    // a range check would say "within range"…
+    expect(outside).toBeGreaterThanOrEqual(60);   // …but jointly they are outside the domain
+  });
+
   test('E1. returning to Explore through the navigation keeps the selected example in the URL', async ({ page }) => {
     await page.goto('/?localOnly=1#explore/cooling');
     await appReady(page);

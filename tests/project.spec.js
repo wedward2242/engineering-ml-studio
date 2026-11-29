@@ -927,10 +927,11 @@ test.describe('Polynomial response surface (added 2026-11-27)', () => {
       for (let i = 0; i < 300; i++) { const a = rng() * 2 - 1, c = Math.floor(rng() * 3);
         X.push([a, c === 1 ? 1 : 0, c === 2 ? 1 : 0]); y.push(2 + a + a * a + 1.5 * (c === 1) + 0.05 * (rng() - 0.5)); }
       const m = await ML.trainModel('polynomial', X, y, {}, 1);
-      return { terms: m.terms.map(t => t.join('')), stabilised: m.stabilised };
+      return { terms: m.terms.map(t => t.join('')), aliased: m.aliasedTerms };
     });
     expect(terms.terms.sort()).toEqual(['0', '00', '01', '02', '1', '2']);
-    expect(terms.stabilised).toBe(false);
+    // No degenerate term reached the fit (the QR aliasing check found nothing to drop).
+    expect(terms.aliased).toEqual([]);
   });
 
   test('P3. in Project mode it beats a straight line on curved data and survives save and reload', async ({ page }) => {

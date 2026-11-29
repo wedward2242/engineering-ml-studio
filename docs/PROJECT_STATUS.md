@@ -1,5 +1,7 @@
 # Project Status — Engineering ML Studio
 
+> **Historical document.** A point-in-time record (Phase 3, increment 2); parts no longer describe the application. For the current state see [`WORKPLAN.md`](WORKPLAN.md) §2 and the index in [`README.md`](README.md).
+
 Concise, factual snapshot during **Phase 3, increment 2** (Project-mode professional application
 shell), building on increment 1's six-stage presentation shell and the delivered Phase 1 Explore mode
 and Phase 2 "Learn the Code" pathway. For detail see

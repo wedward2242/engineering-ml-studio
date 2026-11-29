@@ -8,10 +8,15 @@
 //   y = b0 + Σ b_j x_j + Σ b_jj x_j² [+ Σ b_ij x_i x_j] [+ Σ b_jjj x_j³]
 //
 // Implementation: the (already preprocessed) inputs are expanded into polynomial terms
-// and fitted with the existing ordinary-least-squares solver in ml-core. Because the
-// model is linear in its coefficients, the existing analytical linear-regression
-// prediction interval applies exactly to the expanded terms. Feature importance is
-// mapped back onto the original inputs so it reads like every other model's.
+// and fitted with the ordinary-least-squares solver in ml-core (Householder QR). Terms that
+// are aliased on the training rows (e.g. x³ = x when x takes only -1, 0, 1) are detected by
+// the QR rank test and dropped, then the model is refitted on the identifiable terms. Because
+// the model is linear in its coefficients, the linear-regression prediction interval
+// (Student-t, n − rank degrees of freedom) applies to the expanded terms under the usual
+// assumptions: independent, constant-variance, normal errors. Feature importance is mapped
+// back onto the original inputs so it reads like every other model's.
+// Corrected 2026-11-29 (audit B1–B3): tuning and cross-validation work; aliased terms dropped;
+// t quantiles.
 //
 // Follows the same extension pattern as modelling-core.js: it wraps trainModel,
 // predict, predictWithIntervals and featureImportance, handles kind 'polynomial', and
@@ -77,7 +82,7 @@
   async function trainPolynomial(X, y, params) {
     const p = X[0].length, { degree, interactions } = settings(params);
     const binary = Array.from({ length: p }, (_, j) => isBinaryColumn(X, j));
-    const terms = dropConstantTerms(X, buildTerms(p, degree, interactions, binary));
+    let terms = dropConstantTerms(X, buildTerms(p, degree, interactions, binary));
     // At least two rows per coefficient, so the fit and its intervals are not degenerate.
     const needed = 2 * (terms.length + 1);
     if (X.length < needed) {
@@ -85,17 +90,16 @@
         `${interactions && degree >= 2 && p > 1 ? ' including interactions' : ''}, which needs at least ${needed} training rows; there are ${X.length}. ` +
         'Use fewer inputs, turn off interaction terms, or choose another model.');
     }
-    const Z = expand(X, terms);
-    let base = await previous.trainModel('linear', Z, y, {}, 0);
-    let stabilised = false;
-    if (!Number.isFinite(base.intercept) || !base.coefficients.every(Number.isFinite)) {
-      // Exactly collinear terms (for example a constant input): fall back to a tiny ridge penalty.
-      base = await previous.trainModel('ridge', Z, y, { lambda: 1e-6 }, 0);
-      stabilised = true;
+    let base = await previous.trainModel('linear', expand(X, terms), y, {}, 0);
+    const aliasedTerms = (base.aliasedCoefficients || []).map(index => terms[index]);
+    if (aliasedTerms.length) {
+      const drop = new Set(base.aliasedCoefficients);
+      terms = terms.filter((_, index) => !drop.has(index));
+      base = await previous.trainModel('linear', expand(X, terms), y, {}, 0);
     }
-    const fitted = previous.predict(base, Z);
+    const fitted = previous.predict(base, expand(X, terms));
     const residualSd = Math.sqrt(ML.variance(y.map((v, i) => v - fitted[i]), true)) || 0;
-    return { kind: 'polynomial', degree, interactions, inputCount: p, terms, base, stabilised, residualSd };
+    return { kind: 'polynomial', degree, interactions, inputCount: p, terms, aliasedTerms, base, residualSd };
   }
 
   function predictPolynomial(model, X) {
@@ -120,14 +124,20 @@
     const intervalLevel = Number(level || 0.95);
     if (enabled === false) return { prediction: predictPolynomial(model, X), lower: null, upper: null, level: intervalLevel, method: 'Disabled', note: '' };
     const Z = expand(X, model.terms);
-    if (model.base.kind === 'linear') {
-      const result = previous.predictWithIntervals(model.base, Z, intervalLevel);
-      return { ...result, method: 'Analytical polynomial-regression prediction interval',
-        note: `${model.terms.length} terms; exact for a model that is linear in its coefficients` };
+    if (model.base.kind !== 'linear') {
+      // Models saved before 2026-11-29 may hold a ridge-stabilised fit: no analytical interval.
+      return { prediction: previous.predict(model.base, Z), lower: null, upper: null, level: intervalLevel, method: 'Unavailable',
+        note: 'This model was saved by an earlier version with a stabilised fit; retrain it to obtain prediction intervals.' };
     }
-    const prediction = previous.predict(model.base, Z), margin = ML.inverseNormal(0.5 + intervalLevel / 2) * model.residualSd;
-    return { prediction, lower: prediction.map(v => v - margin), upper: prediction.map(v => v + margin), level: intervalLevel,
-      method: 'Approximate residual-scale polynomial interval', note: 'Collinear terms required a small ridge penalty; assumes constant error variance' };
+    const result = previous.predictWithIntervals(model.base, Z, intervalLevel);
+    if (!Array.isArray(model.aliasedTerms)) {
+      // Saved before 2026-11-29: duplicated terms were not detected, which can make intervals far too wide.
+      return { ...result, method: 'Analytical polynomial-regression prediction interval (saved by an earlier version)',
+        note: 'Retrain this model: earlier versions did not detect duplicated terms, which can make these intervals far too wide.' };
+    }
+    const dropped = model.aliasedTerms && model.aliasedTerms.length ? `; ${model.aliasedTerms.length} aliased term(s) dropped` : '';
+    return { ...result, method: 'Analytical polynomial-regression prediction interval',
+      note: `${model.terms.length} terms, Student-t with ${model.base.degreesOfFreedom} residual degrees of freedom${dropped}; assumes independent, constant-variance normal errors` };
   };
 
   // Importance per original input: the absolute coefficients of the terms that contain

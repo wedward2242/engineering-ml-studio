@@ -52,6 +52,8 @@
     const tolerance = Math.max(1e-10, Number(params.tolerance) || 1e-6);
     const { Z, means, scales } = standardizeMatrix(X);
     const yMean = ML.mean(y), yc = y.map(value => value - yMean), n = X.length, p = X[0].length;
+    // Stopping tolerance relative to the target's spread, so convergence does not depend on its units.
+    const toleranceScaled = tolerance * (Math.sqrt(ML.variance(y)) || 1);
     const coefficients = new Array(p).fill(0), predictions = new Array(n).fill(0), history = [];
     const columnNorms = new Array(p).fill(0);
     for (let j = 0; j < p; j++) for (let i = 0; i < n; i++) columnNorms[j] += Z[i][j] * Z[i][j];
@@ -71,20 +73,22 @@
         coefficients[j] = next;
         maxChange = Math.max(maxChange, Math.abs(change));
       }
-      if (iteration === 1 || iteration % 10 === 0 || maxChange < tolerance || iteration === maxIterations) {
+      if (iteration === 1 || iteration % 10 === 0 || maxChange < toleranceScaled || iteration === maxIterations) {
         const mse = ML.metrics(yc, predictions).mse;
         history.push({ iteration, trainLoss:mse, maximumCoefficientChange:maxChange });
         if (progress) progress(iteration / maxIterations, `Elastic-net iteration ${iteration} of ${maxIterations}`);
         await delay();
       }
-      if (maxChange < tolerance) { converged = true; break; }
+      if (maxChange < toleranceScaled) { converged = true; break; }
     }
     const fitted = predictions.map(value => value + yMean);
     const residuals = y.map((value, i) => value - fitted[i]);
     return {
       kind:'elasticnet', params:{ lambda, l1Ratio, maxIterations, tolerance },
       intercept:yMean, coefficients, featureMeans:means, featureScales:scales,
-      residualSd:Math.sqrt(ML.variance(residuals, true)) || 0,
+      // Fallback interval scale (used only without validation rows): residual SD with a degrees-of-
+      // freedom correction, df = nonzero coefficients + intercept (Zou, Hastie & Tibshirani 2007).
+      residualSd:Math.sqrt(residuals.reduce((sum, r) => sum + r * r, 0) / Math.max(1, residuals.length - 1 - coefficients.filter(value => Math.abs(value) > 1e-10).length)) || 0,
       trainingHistory:history, converged, nonzeroCoefficients:coefficients.filter(value => Math.abs(value) > 1e-10).length
     };
   }
@@ -149,7 +153,7 @@
       history.push({ iteration, trainLoss:loss, robustScale:scale, maximumCoefficientChange:change, downweightedRows:weights.filter(value => value < 0.999999).length });
       if (progress) progress(iteration / maxIterations, `Robust-regression iteration ${iteration} of ${maxIterations}`);
       if (iteration % 5 === 0) await delay();
-      if (change < tolerance) { converged = true; break; }
+      if (change < tolerance * (Math.sqrt(ML.variance(y)) || 1)) { converged = true; break; }
     }
     const finalPrediction = linearPredictions(beta[0], beta.slice(1), Z);
     const finalResiduals = y.map((value, i) => value - finalPrediction[i]);
@@ -253,35 +257,63 @@
   }
 
   // ---------- Linear quantile regression ----------
+  // Linear quantile regression by the MM algorithm of Hunter & Lange (2000, J. Comput. Graph.
+  // Stat. 9:60–77). The pinball loss is ρ_τ(r) = ½|r| + (τ − ½)r; majorising |r| at the current
+  // residuals by r²/(2(ε+|r_k|)) turns each step into a weighted least-squares solve
+  //   (XᵀWX + 2nλD) β = XᵀWy + (2τ − 1)Xᵀ1,   W = diag(1/(ε + |r_k|)),
+  // where D penalises the slopes but not the intercept. Every step lowers the (ε-perturbed)
+  // objective, which converges to the exact quantile-regression optimum as ε → 0.
+  // Replaces a fixed-step subgradient loop that stopped far from the optimum, leaving the tail
+  // quantiles near the overall spread of the target (audit B7, corrected 2026-11-29).
+  function choleskySolveSmall(A, b) {
+    const n = b.length, L = A.map(row => row.slice());
+    for (let j = 0; j < n; j++) {
+      let d = L[j][j]; for (let k = 0; k < j; k++) d -= L[j][k] * L[j][k];
+      if (!(d > 0)) d = 1e-12; L[j][j] = Math.sqrt(d);
+      for (let i = j + 1; i < n; i++) { let v = L[i][j]; for (let k = 0; k < j; k++) v -= L[i][k] * L[j][k]; L[i][j] = v / L[j][j]; }
+    }
+    const z = new Array(n), x = new Array(n);
+    for (let i = 0; i < n; i++) { let v = b[i]; for (let k = 0; k < i; k++) v -= L[i][k] * z[k]; z[i] = v / L[i][i]; }
+    for (let i = n - 1; i >= 0; i--) { let v = z[i]; for (let k = i + 1; k < n; k++) v -= L[k][i] * x[k]; x[i] = v / L[i][i]; }
+    return x;
+  }
   async function fitOneQuantile(Z, yScaled, q, params, progress, cancelCheck, progressOffset, progressScale) {
-    const p = Z[0].length, n = Z.length;
-    const iterations = Math.max(100, Math.min(10000, Math.round(Number(params.iterations) || 1500)));
-    const learningRate = Math.max(1e-5, Number(params.learningRate) || 0.03);
+    const p = Z[0].length, n = Z.length, m = p + 1;
+    const maxIterations = Math.max(50, Math.min(10000, Math.round(Number(params.iterations) || 1500)));
     const rawL2 = Number(params.l2);
     const l2 = Math.max(0, Number.isFinite(rawL2) ? rawL2 : 0.0001);
-    const coefficients = new Array(p).fill(0);
-    let intercept = ML.quantile(yScaled, q), history = [];
-    for (let iteration = 1; iteration <= iterations; iteration++) {
+    const epsilon = 1e-6, tolerance = 1e-10;
+    const pinball = (b0, b) => { let s = 0; for (let i = 0; i < n; i++) { let r = yScaled[i] - b0; for (let j = 0; j < p; j++) r -= b[j] * Z[i][j]; s += r >= 0 ? q * r : (q - 1) * r; } return s / n; };
+    let beta = new Array(m).fill(0); beta[0] = ML.quantile(yScaled, q);
+    let objective = pinball(beta[0], beta.slice(1)) + 0.5 * l2 * beta.slice(1).reduce((s, v) => s + v * v, 0);
+    const history = [{ iteration: 0, pinballLoss: pinball(beta[0], beta.slice(1)) }];
+    let converged = false, iteration = 0;
+    for (iteration = 1; iteration <= maxIterations; iteration++) {
       if (cancelCheck && cancelCheck()) throw new Error('Training cancelled.');
-      let gradIntercept = 0; const grad = new Array(p).fill(0), loss = [];
+      const A = Array.from({ length: m }, () => new Array(m).fill(0)), rhs = new Array(m).fill(0);
       for (let i = 0; i < n; i++) {
-        let pred = intercept; for (let j = 0; j < p; j++) pred += coefficients[j] * Z[i][j];
-        const residual = yScaled[i] - pred;
-        const derivative = residual < 0 ? 1 - q : -q;
-        gradIntercept += derivative;
-        for (let j = 0; j < p; j++) grad[j] += derivative * Z[i][j];
-        loss.push(residual >= 0 ? q * residual : (q - 1) * residual);
+        const row = [1].concat(Z[i]); let r = yScaled[i]; for (let k = 0; k < m; k++) r -= beta[k] * row[k];
+        const w = 1 / (epsilon + Math.abs(r));
+        for (let a = 0; a < m; a++) { rhs[a] += row[a] * (w * yScaled[i] + (2 * q - 1)); for (let c = a; c < m; c++) A[a][c] += w * row[a] * row[c]; }
       }
-      const step = learningRate / Math.sqrt(iteration);
-      intercept -= step * gradIntercept / n;
-      for (let j = 0; j < p; j++) coefficients[j] -= step * (grad[j] / n + l2 * coefficients[j]);
-      if (iteration === 1 || iteration % 50 === 0 || iteration === iterations) {
-        history.push({ iteration, pinballLoss:ML.mean(loss) });
-        if (progress) progress(progressOffset + progressScale * iteration / iterations, `Quantile ${q.toFixed(3)} iteration ${iteration} of ${iterations}`);
+      for (let a = 0; a < m; a++) for (let c = 0; c < a; c++) A[a][c] = A[c][a];
+      for (let a = 1; a < m; a++) A[a][a] += 2 * n * l2;
+      const previousBeta = beta;
+      beta = choleskySolveSmall(A, rhs);
+      const step = Math.max(...beta.map((v, k) => Math.abs(v - previousBeta[k])));
+      const next = pinball(beta[0], beta.slice(1)) + 0.5 * l2 * beta.slice(1).reduce((s, v) => s + v * v, 0);
+      const change = Math.abs(objective - next) / Math.max(1e-12, Math.abs(objective));
+      objective = next;
+      // Stop when the loss or the coefficients (standardised scale) no longer change.
+      const settled = change < tolerance || step < 1e-7;
+      if (iteration % 10 === 0 || settled) {
+        history.push({ iteration, pinballLoss: pinball(beta[0], beta.slice(1)) });
+        if (progress) progress(progressOffset + progressScale * Math.min(1, iteration / 100), `Quantile ${q.toFixed(3)} iteration ${iteration}`);
         await delay();
       }
+      if (settled) { converged = true; break; }
     }
-    return { q, intercept, coefficients, history };
+    return { q, intercept: beta[0], coefficients: beta.slice(1), history, converged, iterations: Math.min(iteration, maxIterations) };
   }
   async function trainQuantile(X, y, params, seed, progress, cancelCheck) {
     const centralQuantile = clamp(Number(params.quantile) || 0.5, 0.01, 0.99);
@@ -298,9 +330,9 @@
       kind:'quantile', params:{
         quantile:centralQuantile, lowerQuantile, upperQuantile,
         iterations:Math.max(100, Math.round(Number(params.iterations) || 1500)),
-        learningRate:Math.max(1e-5, Number(params.learningRate) || 0.03), l2:Math.max(0, Number.isFinite(Number(params.l2)) ? Number(params.l2) : 0.0001)
+        l2:Math.max(0, Number.isFinite(Number(params.l2)) ? Number(params.l2) : 0.0001)
       },
-      featureMeans:means, featureScales:scales, yMean, ySd,
+      featureMeans:means, featureScales:scales, yMean, ySd, converged: lower.converged && center.converged && upper.converged,
       lowerModel:lower, centerModel:center, upperModel:upper,
       trainingHistory:center.history.map(item => ({ iteration:item.iteration, trainLoss:item.pinballLoss }))
     };
@@ -330,11 +362,29 @@
     return previous.predict(model, X);
   };
 
+  const CONFORMAL_KINDS = new Set(['ridge','elasticnet','robust','tree','forest','gboost','knn','ann','ann-ensemble']);
   ML.predictWithIntervals = function (model, X, level, enabled) {
     if (enabled === false) return { prediction:ML.predict(model, X), lower:null, upper:null, level:Number(level || 0.95), method:'Disabled', note:'' };
+    if (CONFORMAL_KINDS.has(model.kind) && model.conformal) {
+      const half = ML.conformalHalfWidth(model, level), prediction = ML.predict(model, X), m = model.conformal.residuals.length;
+      if (half != null) return { prediction, lower:prediction.map(v => v - half), upper:prediction.map(v => v + half), level:Number(level || 0.95),
+        method:'Split-conformal prediction interval', note:`Calibrated on ${m} validation residuals: covers at least ${Math.round(Number(level || 0.95) * 100)}% of new rows on average if they resemble the validation rows (approximate when the validation rows were also used for tuning or early stopping); same width everywhere` };
+      const fallback = interval(model, X, level);
+      return { ...fallback, method:`${fallback.method} (uncalibrated)`, note:`Only ${m} validation rows: a calibrated ${Math.round(Number(level || 0.95) * 100)}% interval needs at least ${Math.ceil(1 / (1 - Number(level || 0.95))) - 1}. ${fallback.note || ''}`.trim() };
+    }
+    if (CONFORMAL_KINDS.has(model.kind)) {
+      // No validation rows to calibrate on (e.g. a model trained before 2026-11-29, or no validation split).
+      const fallback = interval(model, X, level, enabled);
+      return fallback.lower ? { ...fallback, method:`${fallback.method} (uncalibrated)`, note:`No validation rows to calibrate on. ${fallback.note || ''}`.trim() } : fallback;
+    }
+    return interval(model, X, level, enabled);
+  };
+  function interval(model, X, level, enabled) {
     const intervalLevel = Number(level || 0.95), z = ML.inverseNormal(0.5 + intervalLevel / 2);
     if (model.kind === 'elasticnet' || model.kind === 'robust' || model.kind === 'gboost') {
-      const prediction = ML.predict(model, X), margin = z * Math.max(0, Number(model.residualSd) || 0);
+      // Huber: the robust (MAD) scale, not an SD inflated by the very outliers the model resists.
+      const scale = model.kind === 'robust' && Number(model.robustScale) > 0 ? Number(model.robustScale) : Number(model.residualSd);
+      const prediction = ML.predict(model, X), margin = z * Math.max(0, scale || 0);
       const label = model.kind === 'elasticnet' ? 'elastic-net' : model.kind === 'robust' ? 'Huber robust-regression' : 'gradient-boosting';
       return { prediction, lower:prediction.map(value => value - margin), upper:prediction.map(value => value + margin), level:intervalLevel, method:`Approximate residual-scale ${label} interval`, note:'Assumes a constant residual scale; verify coverage on the independent test set.' };
     }
@@ -349,7 +399,7 @@
     if (model.kind === 'quantile') {
       const prediction = predictQuantile(model, X), a = predictQuantilePart(model, X, 'lowerModel'), b = predictQuantilePart(model, X, 'upperModel');
       const lower = a.map((value, i) => Math.min(value, b[i])), upper = b.map((value, i) => Math.max(value, a[i]));
-      return { prediction, lower, upper, level:model.params.upperQuantile - model.params.lowerQuantile, requestedLevel:intervalLevel, method:'Conditional linear quantile interval', note:`Fitted quantiles ${model.params.lowerQuantile} and ${model.params.upperQuantile}; the displayed level follows those fitted quantiles rather than the global interval selector.` };
+      return { prediction, lower, upper, level:model.params.upperQuantile - model.params.lowerQuantile, requestedLevel:intervalLevel, method: model.converged === undefined ? 'Conditional linear quantile interval (saved by an earlier version)' : 'Conditional linear quantile interval', note: model.converged === undefined ? 'Retrain this model: earlier versions often stopped fitting the quantiles far from the optimum.' : `Fitted quantiles ${model.params.lowerQuantile} and ${model.params.upperQuantile}; the displayed level follows those fitted quantiles rather than the global interval selector.` };
     }
     return previous.predictWithIntervals(model, X, level, enabled);
   };

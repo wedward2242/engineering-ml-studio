@@ -1,0 +1,1392 @@
+{
+  "artifactType": "local-regression-model",
+  "schemaVersion": 10,
+  "appVersion": "2026.11.0",
+  "createdAt": "2026-11-29T08:44:47.581Z",
+  "originalCsvIncluded": false,
+  "dataset": {
+    "fileName": "ems-fixtures-pipe120.csv",
+    "rowCount": 120,
+    "columnCount": 6,
+    "fingerprint": {
+      "algorithm": "SHA-256",
+      "canonicalization": "UTF-8 text; BOM removed; CRLF and CR line endings normalized to LF",
+      "value": "8413161f7507a4c44e672764c4f4f24a7b25b80838452df9738ff066f0383902"
+    },
+    "legacy": false
+  },
+  "target": "pressure_drop_kpa",
+  "targetTransform": {
+    "type": "none",
+    "lambda": null,
+    "smearingFactor": 1,
+    "fittedOn": 72
+  },
+  "selectedFeatures": [
+    "pipe_length_m",
+    "pipe_diameter_m",
+    "flow_velocity_m_s",
+    "fluid_density_kg_m3",
+    "dynamic_viscosity_pa_s"
+  ],
+  "preprocessor": {
+    "schemaVersion": 2,
+    "config": {
+      "numericMissing": "mean",
+      "numericScaling": "standard",
+      "categoricalMissing": "missing",
+      "categoricalEncoding": "onehot",
+      "maxCategories": 50,
+      "dropFirstCategory": true
+    },
+    "inputFeatures": [
+      "pipe_length_m",
+      "pipe_diameter_m",
+      "flow_velocity_m_s",
+      "fluid_density_kg_m3",
+      "dynamic_viscosity_pa_s"
+    ],
+    "features": [
+      {
+        "name": "pipe_length_m",
+        "type": "numeric",
+        "fill": 15.915425000000003,
+        "min": 2.6359,
+        "max": 29.1795,
+        "mean": 15.915425000000003,
+        "sd": 7.293274306676705,
+        "scaling": "standard",
+        "missing": "mean"
+      },
+      {
+        "name": "pipe_diameter_m",
+        "type": "numeric",
+        "fill": 0.07749888888888894,
+        "min": 0.02034,
+        "max": 0.19559,
+        "mean": 0.07749888888888894,
+        "sd": 0.05216995819103483,
+        "scaling": "standard",
+        "missing": "mean"
+      },
+      {
+        "name": "flow_velocity_m_s",
+        "type": "numeric",
+        "fill": 2.4037069444444437,
+        "min": 0.5692,
+        "max": 3.9713,
+        "mean": 2.4037069444444437,
+        "sd": 0.9782120605310698,
+        "scaling": "standard",
+        "missing": "mean"
+      },
+      {
+        "name": "fluid_density_kg_m3",
+        "type": "numeric",
+        "fill": 948.0509722222226,
+        "min": 850.86,
+        "max": 1048.82,
+        "mean": 948.0509722222226,
+        "sd": 56.76580866839655,
+        "scaling": "standard",
+        "missing": "mean"
+      },
+      {
+        "name": "dynamic_viscosity_pa_s",
+        "type": "numeric",
+        "fill": 0.000860977658333333,
+        "min": 0.0003079446,
+        "max": 0.001972897,
+        "mean": 0.000860977658333333,
+        "sd": 0.0004976416667382673,
+        "scaling": "standard",
+        "missing": "mean"
+      }
+    ],
+    "outputNames": [
+      "pipe_length_m",
+      "pipe_diameter_m",
+      "flow_velocity_m_s",
+      "fluid_density_kg_m3",
+      "dynamic_viscosity_pa_s"
+    ]
+  },
+  "modelType": "polynomial",
+  "modelCapabilities": {
+    "nativeUncertainty": true,
+    "approximateUncertainty": false,
+    "trainingHistory": false,
+    "featureImportance": true,
+    "iterativeTraining": false
+  },
+  "modelParameters": {
+    "degree": 2,
+    "interactions": true
+  },
+  "model": {
+    "kind": "polynomial",
+    "degree": 2,
+    "interactions": true,
+    "inputCount": 5,
+    "terms": [
+      [
+        0
+      ],
+      [
+        1
+      ],
+      [
+        2
+      ],
+      [
+        3
+      ],
+      [
+        4
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        4,
+        4
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        3
+      ],
+      [
+        0,
+        4
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        1,
+        3
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        3,
+        4
+      ]
+    ],
+    "base": {
+      "kind": "linear",
+      "lambda": 0,
+      "intercept": 6.297010643208724,
+      "coefficients": [
+        10.878925483821783,
+        -22.813763309819155,
+        17.16513407755359,
+        -1.6080414776238452,
+        1.9801172372112326,
+        3.2952100403737994,
+        8.610175455052678,
+        4.861650099207788,
+        2.661236995936464,
+        -2.187418194378214,
+        -7.293665301253453,
+        9.03577173008696,
+        -0.8485002839187764,
+        -4.027809461843833,
+        -9.101839876775262,
+        -0.7231044886026747,
+        0.5666252862766809,
+        0.22900045056074894,
+        -1.2831555257587086,
+        0.999679101071938
+      ],
+      "residualVariance": 139.54995738264137,
+      "degreesOfFreedom": 51,
+      "xtxInverse": [
+        [
+          0.1145408801030295,
+          -0.0007112114355437697,
+          0.024550735337695896,
+          -0.0067577979295286635,
+          0.0051511179692849155,
+          0.01949886604649834,
+          -0.01720207843137642,
+          -0.02411946305845168,
+          -0.02018144993145851,
+          -0.023302950345291056,
+          -0.016685089750564354,
+          -0.0060878976104266885,
+          0.002247694780103967,
+          0.0005372727197970094,
+          0.0035716420159737834,
+          -0.0011996365938954964,
+          0.0021293115216552494,
+          -0.001498135086930061,
+          0.007953794962407772,
+          -0.005391257380345884,
+          -0.009749481091622063
+        ],
+        [
+          -0.0007112114355437703,
+          0.01586586229223491,
+          0.000903158334217375,
+          0.0010863884990139519,
+          -0.00017551765557740248,
+          0.0013062716395336076,
+          0.0017981768103710002,
+          0.00009250417404713483,
+          -0.002043124163676281,
+          0.0012284212773421774,
+          0.0000916490345600914,
+          0.0004906968606282132,
+          -0.0012047161832969468,
+          -0.00007044952792596011,
+          0.0007800371086170417,
+          0.0016757995705800784,
+          0.0024554582375821204,
+          0.00046804500537021837,
+          -0.002597277752620556,
+          -0.00009962141492044123,
+          -0.00031239512420801137
+        ],
+        [
+          0.024550735337695896,
+          0.0009031583342173745,
+          0.03389165816009922,
+          -0.0020741054172339736,
+          -0.00040850065026644926,
+          -0.0026831586560190053,
+          -0.005291737438057641,
+          -0.016757741571654997,
+          -0.0024927098888893173,
+          -0.0012901391753915399,
+          0.0017306536423651675,
+          -0.0031869142626329222,
+          0.005545693773408952,
+          0.0014639359372171613,
+          -0.00008741002862022506,
+          0.00454267454463196,
+          0.0021655874864558926,
+          -0.0033891505161019837,
+          0.0038340840409422402,
+          -0.007367484914760109,
+          -0.00500269312446562
+        ],
+        [
+          -0.0067577979295286635,
+          0.0010863884990139517,
+          -0.0020741054172339728,
+          0.0184011306484817,
+          -0.0031560832764057586,
+          -0.0025293801517114636,
+          -0.002218673987907107,
+          0.0021370902927311947,
+          0.0038658649190775793,
+          0.0037093123984405334,
+          0.000683927081698059,
+          0.0018490275915497552,
+          -0.0006084464150955309,
+          -0.0017875281594891758,
+          -0.00003116141542251069,
+          -0.0009470210423351591,
+          0.0005261961417057353,
+          -0.004202535096749195,
+          -0.002419481357826443,
+          -0.0001914576900023485,
+          0.003287177507719901
+        ],
+        [
+          0.0051511179692849155,
+          -0.0001755176555774024,
+          -0.0004085006502664493,
+          -0.003156083276405759,
+          0.01847464219712078,
+          0.0010787421194682863,
+          -0.0000010046453468777765,
+          0.0023047295727658844,
+          -0.0024266486901152167,
+          -0.004665641316870709,
+          -0.0008543571733083188,
+          0.0041367017318784515,
+          -0.004139050366979611,
+          0.0048452143207528674,
+          -0.00013319833589341205,
+          0.0014595617657754993,
+          0.00003287551489622429,
+          -0.0025339547822348205,
+          0.0040864308414576694,
+          0.002884587888275951,
+          0.0008426359284422243
+        ],
+        [
+          0.019498866046498337,
+          0.0013062716395336083,
+          -0.0026831586560190014,
+          -0.0025293801517114636,
+          0.0010787421194682861,
+          0.035466882113213194,
+          0.002108129437556657,
+          -0.004062031787864162,
+          -0.0026842320367364498,
+          0.0033935034593112045,
+          -0.019365990747894142,
+          0.0026043828491121935,
+          -0.0012065538246838104,
+          0.001215937787027129,
+          0.000162865187874392,
+          -0.004638723263786288,
+          -0.0007616251505474789,
+          0.005380123259543307,
+          0.002269289343407785,
+          -0.00248789657916096,
+          -0.0034183542030662498
+        ],
+        [
+          -0.017202078431376416,
+          0.001798176810371001,
+          -0.005291737438057642,
+          -0.002218673987907107,
+          -0.0000010046453468781627,
+          0.0021081294375566574,
+          0.02196417379260292,
+          0.004489487996928311,
+          -0.004788693862034287,
+          -0.0012112571731826914,
+          -0.00301651826967951,
+          0.002323171311905423,
+          -0.0016209438701295694,
+          -0.0016221525790717332,
+          -0.0006772064781567179,
+          -0.0014418428575709227,
+          0.00251627053751831,
+          0.003760120155254723,
+          -0.005935397855458045,
+          0.0008473089705844632,
+          -0.0010006138268783117
+        ],
+        [
+          -0.024119463058451678,
+          0.00009250417404713499,
+          -0.016757741571654997,
+          0.0021370902927311947,
+          0.002304729572765884,
+          -0.004062031787864158,
+          0.004489487996928313,
+          0.02229608399317475,
+          -0.0032534221077869536,
+          0.00023420125738078228,
+          0.0011307801823272066,
+          0.004539474607050932,
+          -0.0021756721127080226,
+          0.0009866780992809957,
+          0.0017168009151255232,
+          0.00042508483136672736,
+          0.0006050505741240029,
+          -0.00316414918929235,
+          0.0017366785262553544,
+          0.0020189070228626227,
+          0.003926940759033396
+        ],
+        [
+          -0.020181449931458515,
+          -0.0020431241636762816,
+          -0.002492709888889318,
+          0.0038658649190775798,
+          -0.002426648690115216,
+          -0.002684232036736451,
+          -0.004788693862034287,
+          -0.0032534221077869523,
+          0.023525132605864623,
+          0.0035940785562252465,
+          0.0010912320093015,
+          0.003425939448252573,
+          -0.00008939371857556255,
+          0.0015108632838444934,
+          -0.006189746569286069,
+          0.000146874621931648,
+          -0.0018758862874748972,
+          0.0008130111846055995,
+          -0.0052278483156886655,
+          0.0008508959385601561,
+          0.0023544952209849047
+        ],
+        [
+          -0.023302950345291052,
+          0.0012284212773421772,
+          -0.0012901391753915394,
+          0.0037093123984405325,
+          -0.004665641316870708,
+          0.003393503459311205,
+          -0.0012112571731826916,
+          0.0002342012573807824,
+          0.0035940785562252465,
+          0.02435652050265363,
+          -0.0029145051470165087,
+          0.00031766459126593384,
+          0.0020121806354035116,
+          0.0004239301921307194,
+          0.00041794972149610985,
+          0.002737682627750759,
+          -0.0014786737871678086,
+          -0.00016555398441274731,
+          -0.0007052070126760057,
+          -0.0027805235080749363,
+          0.003107900198756158
+        ],
+        [
+          -0.01668508975056435,
+          0.00009164903456009073,
+          0.0017306536423651645,
+          0.0006839270816980586,
+          -0.0008543571733083191,
+          -0.019365990747894142,
+          -0.0030165182696795093,
+          0.001130780182327208,
+          0.0010912320093015,
+          -0.00291450514701651,
+          0.021139725255441014,
+          -0.004294254785662142,
+          0.0009470495189134163,
+          -0.0024368443277024594,
+          0.003285241223741981,
+          0.00021928135351384972,
+          -0.002056564141704958,
+          -0.0027955296398525778,
+          -0.0008781641394480645,
+          0.0030821470512249934,
+          0.0029761606278099627
+        ],
+        [
+          -0.006087897610426688,
+          0.0004906968606282132,
+          -0.003186914262632921,
+          0.001849027591549756,
+          0.0041367017318784515,
+          0.002604382849112193,
+          0.002323171311905423,
+          0.004539474607050932,
+          0.003425939448252572,
+          0.0003176645912659334,
+          -0.004294254785662141,
+          0.024975915748621656,
+          -0.0030610136038026828,
+          0.00607749841910767,
+          -0.0034972934883183314,
+          0.002691519820623216,
+          0.0036609809209355543,
+          0.004966854263514142,
+          0.002097803035317917,
+          -0.0024177443954527126,
+          0.0001549093806187126
+        ],
+        [
+          0.0022476947801039664,
+          -0.0012047161832969475,
+          0.005545693773408952,
+          -0.0006084464150955308,
+          -0.004139050366979611,
+          -0.0012065538246838108,
+          -0.00162094387012957,
+          -0.002175672112708022,
+          -0.00008939371857556245,
+          0.002012180635403511,
+          0.0009470495189134167,
+          -0.0030610136038026836,
+          0.01746368333878125,
+          -0.007867749460331384,
+          -0.0002429521981289464,
+          0.003609053895923758,
+          0.0010837641958351253,
+          -0.0012346545480329354,
+          0.0013671206845159625,
+          -0.004440572351213906,
+          -0.0026181960476952906
+        ],
+        [
+          0.0005372727197970086,
+          -0.00007044952792595972,
+          0.0014639359372171593,
+          -0.0017875281594891762,
+          0.004845214320752867,
+          0.001215937787027129,
+          -0.001622152579071732,
+          0.0009866780992809966,
+          0.001510863283844492,
+          0.0004239301921307192,
+          -0.00243684432770246,
+          0.006077498419107671,
+          -0.007867749460331386,
+          0.021759835157050336,
+          -0.0011827805392298249,
+          0.0015871242008059054,
+          0.0007522433989080344,
+          -0.0007520951996835689,
+          0.003853144736514373,
+          -0.00017822953139232252,
+          0.004170243273228686
+        ],
+        [
+          0.0035716420159737847,
+          0.0007800371086170414,
+          -0.00008741002862022501,
+          -0.00003116141542251099,
+          -0.00013319833589341265,
+          0.0001628651878743928,
+          -0.0006772064781567177,
+          0.0017168009151255228,
+          -0.006189746569286071,
+          0.00041794972149610963,
+          0.003285241223741981,
+          -0.0034972934883183314,
+          -0.0002429521981289462,
+          -0.0011827805392298255,
+          0.01661371563800797,
+          -0.0014921013023228896,
+          -0.0011048708854217708,
+          -0.0013735247982711945,
+          0.001178653447009295,
+          0.0023553138287909863,
+          -0.0010939387640279531
+        ],
+        [
+          -0.0011996365938954953,
+          0.0016757995705800781,
+          0.004542674544631961,
+          -0.00094702104233516,
+          0.0014595617657754997,
+          -0.004638723263786288,
+          -0.0014418428575709225,
+          0.00042508483136672833,
+          0.00014687462193164707,
+          0.002737682627750758,
+          0.00021928135351384975,
+          0.002691519820623216,
+          0.003609053895923758,
+          0.0015871242008059056,
+          -0.0014921013023228894,
+          0.01600684779087882,
+          0.0017337546322228042,
+          -0.0040451881149550966,
+          0.0016498722297613702,
+          -0.0039823607953275095,
+          -0.000058470397728957
+        ],
+        [
+          0.002129311521655249,
+          0.0024554582375821204,
+          0.002165587486455893,
+          0.000526196141705735,
+          0.00003287551489622402,
+          -0.0007616251505474809,
+          0.0025162705375183104,
+          0.0006050505741240027,
+          -0.0018758862874748976,
+          -0.0014786737871678088,
+          -0.0020565641417049575,
+          0.003660980920935554,
+          0.001083764195835126,
+          0.000752243398908034,
+          -0.0011048708854217706,
+          0.001733754632222804,
+          0.01720266157744374,
+          0.0024156925658610283,
+          0.0028092342677581966,
+          -0.002345596282314976,
+          -0.0031847096268228315
+        ],
+        [
+          -0.0014981350869300606,
+          0.00046804500537021886,
+          -0.0033891505161019846,
+          -0.004202535096749195,
+          -0.0025339547822348205,
+          0.005380123259543306,
+          0.0037601201552547227,
+          -0.0031641491892923515,
+          0.0008130111846056,
+          -0.000165553984412747,
+          -0.0027955296398525778,
+          0.004966854263514143,
+          -0.0012346545480329345,
+          -0.0007520951996835695,
+          -0.0013735247982711951,
+          -0.004045188114955095,
+          0.0024156925658610283,
+          0.020960241476398557,
+          -0.001667255234493471,
+          -0.0021952325807629578,
+          -0.0037402601962735725
+        ],
+        [
+          0.00795379496240777,
+          -0.0025972777526205573,
+          0.00383408404094224,
+          -0.002419481357826444,
+          0.004086430841457668,
+          0.0022692893434077847,
+          -0.005935397855458043,
+          0.0017366785262553559,
+          -0.005227848315688666,
+          -0.0007052070126760061,
+          -0.0008781641394480641,
+          0.0020978030353179166,
+          0.0013671206845159618,
+          0.0038531447365143735,
+          0.0011786534470092952,
+          0.0016498722297613698,
+          0.0028092342677581966,
+          -0.001667255234493471,
+          0.02327381282683207,
+          -0.0008470788799528926,
+          -0.002678148685284078
+        ],
+        [
+          -0.005391257380345884,
+          -0.00009962141492044131,
+          -0.007367484914760111,
+          -0.00019145769000234855,
+          0.0028845878882759503,
+          -0.002487896579160959,
+          0.0008473089705844636,
+          0.0020189070228626223,
+          0.0008508959385601564,
+          -0.0027805235080749363,
+          0.0030821470512249925,
+          -0.0024177443954527126,
+          -0.004440572351213906,
+          -0.00017822953139232298,
+          0.002355313828790986,
+          -0.0039823607953275095,
+          -0.0023455962823149762,
+          -0.002195232580762957,
+          -0.0008470788799528931,
+          0.020308961516997116,
+          0.000733420044937996
+        ],
+        [
+          -0.009749481091622065,
+          -0.00031239512420801104,
+          -0.005002693124465621,
+          0.0032871775077199,
+          0.0008426359284422245,
+          -0.003418354203066249,
+          -0.0010006138268783104,
+          0.003926940759033398,
+          0.0023544952209849034,
+          0.003107900198756158,
+          0.0029761606278099623,
+          0.0001549093806187129,
+          -0.002618196047695292,
+          0.004170243273228686,
+          -0.0010939387640279523,
+          -0.000058470397728957185,
+          -0.00318470962682283,
+          -0.003740260196273572,
+          -0.0026781486852840786,
+          0.0007334200449379961,
+          0.017278573144489457
+        ]
+      ]
+    },
+    "stabilised": false,
+    "residualSd": 10.011998313653551
+  },
+  "tuning": {
+    "mode": "manual",
+    "trials": [],
+    "ranges": {},
+    "candidateCount": 1
+  },
+  "splitConfig": {
+    "strategy": "random",
+    "seed": 42,
+    "percentages": {
+      "training": 60,
+      "validation": 20,
+      "test": 20
+    }
+  },
+  "splitSummary": {
+    "training": 72,
+    "validation": 24,
+    "test": 24
+  },
+  "uncertainty": {
+    "enabled": true,
+    "level": 0.95,
+    "method": "Analytical polynomial-regression prediction interval",
+    "note": "20 terms; exact for a model that is linear in its coefficients",
+    "bootstrapSamples": null,
+    "mcPasses": null,
+    "ensembleSize": null
+  },
+  "validation": {
+    "dataQuality": {
+      "version": "1.0.11",
+      "createdAt": "2026-11-29T08:44:47.584Z",
+      "target": "pressure_drop_kpa",
+      "selectedFeatures": [
+        "pipe_length_m",
+        "pipe_diameter_m",
+        "flow_velocity_m_s",
+        "fluid_density_kg_m3",
+        "dynamic_viscosity_pa_s"
+      ],
+      "rowCount": 120,
+      "columnCount": 6,
+      "counts": {
+        "critical": 0,
+        "warning": 0,
+        "information": 1
+      },
+      "findings": [
+        {
+          "severity": "information",
+          "code": "no_findings",
+          "title": "No configured data-quality warning was triggered",
+          "details": "The automated checks found no issue under the current target and feature selection.",
+          "columns": [],
+          "affectedRows": 0,
+          "recommendation": "Continue with domain review; automated checks cannot prove that data are suitable."
+        }
+      ]
+    },
+    "criteria": {
+      "maxTestRmse": null,
+      "minTestR2": null,
+      "minCoverage": null,
+      "maxCoverage": null,
+      "maxGroupRmse": null,
+      "requireNoCritical": true
+    },
+    "groupColumn": null,
+    "acceptance": {
+      "version": "1.0.11",
+      "evaluatedAt": "2026-11-29T08:44:47.584Z",
+      "overall": "pass",
+      "criteria": {
+        "maxTestRmse": null,
+        "minTestR2": null,
+        "minCoverage": null,
+        "maxCoverage": null,
+        "maxGroupRmse": null,
+        "requireNoCritical": true
+      },
+      "groupColumn": null,
+      "groupPerformance": [],
+      "outcomes": [
+        {
+          "key": "maxTestRmse",
+          "label": "Maximum test RMSE",
+          "actual": 21.232033589319766,
+          "requirement": "Not configured",
+          "status": "not-evaluated",
+          "note": ""
+        },
+        {
+          "key": "minTestR2",
+          "label": "Minimum test R²",
+          "actual": 0.6593089290213527,
+          "requirement": "Not configured",
+          "status": "not-evaluated",
+          "note": ""
+        },
+        {
+          "key": "coverage",
+          "label": "Test interval coverage",
+          "actual": 0.9166666666666666,
+          "requirement": "Not configured",
+          "status": "not-evaluated",
+          "note": ""
+        },
+        {
+          "key": "maxGroupRmse",
+          "label": "Maximum group test RMSE",
+          "actual": null,
+          "requirement": "Not configured",
+          "status": "not-evaluated",
+          "note": ""
+        },
+        {
+          "key": "noCritical",
+          "label": "No critical data-quality findings",
+          "actual": 0,
+          "requirement": "0 critical findings",
+          "status": "pass",
+          "note": ""
+        }
+      ]
+    }
+  },
+  "approval": {
+    "schemaVersion": 2,
+    "status": "draft",
+    "modelName": "",
+    "developer": "",
+    "owner": "",
+    "reviewer": "",
+    "approver": "",
+    "operator": "",
+    "administrator": "",
+    "reviewerRole": "reviewer",
+    "decisionDate": "",
+    "reviewDate": "",
+    "intendedUse": "",
+    "prohibitedUses": "",
+    "limitations": "",
+    "conditions": "",
+    "notes": "",
+    "featureUnits": {},
+    "featureDescriptions": {},
+    "monitoringRequirements": {},
+    "history": []
+  },
+  "monitoring": {
+    "records": [],
+    "latest": null,
+    "rules": null,
+    "revalidation": null
+  },
+  "governance": {
+    "lifecycleStatus": "draft",
+    "changeAssessments": [],
+    "revalidationTriggers": []
+  },
+  "notice": "The original CSV is not included. Upload the original or a compatible CSV to retrain or predict.",
+  "experimentId": "experiment-83b28000-8186-4a06-9332-88a7980b68a3",
+  "experimentRecord": {
+    "artifactType": "local-regression-experiment",
+    "schemaVersion": 6,
+    "experimentId": "experiment-83b28000-8186-4a06-9332-88a7980b68a3",
+    "applicationVersion": "2026.11.0",
+    "createdAt": "2026-11-29T08:44:47.581Z",
+    "originalCsvIncluded": false,
+    "dataset": {
+      "fileName": "ems-fixtures-pipe120.csv",
+      "rowCount": 120,
+      "columnCount": 6,
+      "fingerprint": {
+        "algorithm": "SHA-256",
+        "canonicalization": "UTF-8 text; BOM removed; CRLF and CR line endings normalized to LF",
+        "value": "8413161f7507a4c44e672764c4f4f24a7b25b80838452df9738ff066f0383902"
+      },
+      "legacy": false
+    },
+    "configuration": {
+      "target": "pressure_drop_kpa",
+      "selectedFeatures": [
+        "pipe_length_m",
+        "pipe_diameter_m",
+        "flow_velocity_m_s",
+        "fluid_density_kg_m3",
+        "dynamic_viscosity_pa_s"
+      ],
+      "targetTransform": {
+        "type": "none",
+        "lambda": null,
+        "smearingFactor": 1,
+        "fittedOn": 72
+      },
+      "preprocessing": {
+        "numericMissing": "mean",
+        "numericScaling": "standard",
+        "categoricalMissing": "missing",
+        "categoricalEncoding": "onehot",
+        "maxCategories": 50,
+        "dropFirstCategory": true
+      },
+      "split": {
+        "strategy": "random",
+        "seed": 42,
+        "percentages": {
+          "training": 60,
+          "validation": 20,
+          "test": 20
+        }
+      },
+      "randomSeed": 42,
+      "modelType": "polynomial",
+      "modelCapabilities": {
+        "nativeUncertainty": true,
+        "approximateUncertainty": false,
+        "trainingHistory": false,
+        "featureImportance": true,
+        "iterativeTraining": false
+      },
+      "modelParameters": {
+        "degree": 2,
+        "interactions": true
+      },
+      "tuning": {
+        "mode": "manual",
+        "trials": [],
+        "ranges": {},
+        "candidateCount": 1
+      },
+      "uncertainty": {
+        "enabled": true,
+        "level": 0.95,
+        "method": "Analytical polynomial-regression prediction interval",
+        "note": "20 terms; exact for a model that is linear in its coefficients",
+        "bootstrapSamples": null,
+        "mcPasses": null,
+        "ensembleSize": null
+      }
+    },
+    "splitSummary": {
+      "training": 72,
+      "validation": 24,
+      "test": 24
+    },
+    "comparisonKey": "comparison-3ddf1355c9064d76590d18d14506872478cef6828be7937f81b0047b43c3c20a",
+    "comparisonDescriptor": {
+      "datasetFingerprint": "8413161f7507a4c44e672764c4f4f24a7b25b80838452df9738ff066f0383902",
+      "datasetRows": 120,
+      "intervalLevel": 0.95,
+      "preprocessing": {
+        "categoricalEncoding": "onehot",
+        "categoricalMissing": "missing",
+        "dropFirstCategory": true,
+        "maxCategories": 50,
+        "numericMissing": "mean",
+        "numericScaling": "standard"
+      },
+      "selectedFeatures": [
+        "pipe_length_m",
+        "pipe_diameter_m",
+        "flow_velocity_m_s",
+        "fluid_density_kg_m3",
+        "dynamic_viscosity_pa_s"
+      ],
+      "splitConfig": {
+        "percentages": {
+          "test": 20,
+          "training": 60,
+          "validation": 20
+        },
+        "seed": 42,
+        "strategy": "random"
+      },
+      "target": "pressure_drop_kpa",
+      "targetTransform": {
+        "lambda": 0,
+        "type": "none"
+      }
+    },
+    "label": "polynomial-88a7980b",
+    "evaluation": {
+      "training": {
+        "pointMetrics": {
+          "r2": 0.915671203314944,
+          "rmse": 9.942227440537204,
+          "mae": 7.252292988856202,
+          "mse": 98.84788647937097,
+          "n": 72
+        },
+        "uncertaintyMetrics": {
+          "coverage": 0.9861111111111112,
+          "meanWidth": 52.52711930727933,
+          "normalizedWidth": 0.27195804640925964,
+          "coverageError": 0.036111111111111205,
+          "intervalScore": 61.29975246288034,
+          "covered": 71,
+          "n": 72
+        }
+      },
+      "validation": {
+        "pointMetrics": {
+          "r2": 0.8313716835191722,
+          "rmse": 10.237374360419373,
+          "mae": 8.717361568088899,
+          "mse": 104.80383379537197,
+          "n": 24
+        },
+        "uncertaintyMetrics": {
+          "coverage": 1,
+          "meanWidth": 55.260468591745074,
+          "normalizedWidth": 0.4781628577364647,
+          "coverageError": 0.050000000000000044,
+          "intervalScore": 55.260468591745074,
+          "covered": 24,
+          "n": 24
+        }
+      },
+      "test": {
+        "pointMetrics": {
+          "r2": 0.6593089290213527,
+          "rmse": 21.232033589319766,
+          "mae": 15.30715439071652,
+          "mse": 450.7992503380028,
+          "n": 24
+        },
+        "uncertaintyMetrics": {
+          "coverage": 0.9166666666666666,
+          "meanWidth": 55.099728929063524,
+          "normalizedWidth": 0.30174486567941133,
+          "coverageError": -0.033333333333333326,
+          "intervalScore": 125.11078481595682,
+          "covered": 22,
+          "n": 24
+        }
+      },
+      "crossValidation": null
+    },
+    "validation": {
+      "dataQuality": {
+        "version": "1.0.11",
+        "createdAt": "2026-11-29T08:44:47.584Z",
+        "target": "pressure_drop_kpa",
+        "selectedFeatures": [
+          "pipe_length_m",
+          "pipe_diameter_m",
+          "flow_velocity_m_s",
+          "fluid_density_kg_m3",
+          "dynamic_viscosity_pa_s"
+        ],
+        "rowCount": 120,
+        "columnCount": 6,
+        "counts": {
+          "critical": 0,
+          "warning": 0,
+          "information": 1
+        },
+        "findings": [
+          {
+            "severity": "information",
+            "code": "no_findings",
+            "title": "No configured data-quality warning was triggered",
+            "details": "The automated checks found no issue under the current target and feature selection.",
+            "columns": [],
+            "affectedRows": 0,
+            "recommendation": "Continue with domain review; automated checks cannot prove that data are suitable."
+          }
+        ]
+      },
+      "criteria": {
+        "maxTestRmse": null,
+        "minTestR2": null,
+        "minCoverage": null,
+        "maxCoverage": null,
+        "maxGroupRmse": null,
+        "requireNoCritical": true
+      },
+      "groupColumn": null,
+      "acceptance": {
+        "version": "1.0.11",
+        "evaluatedAt": "2026-11-29T08:44:47.584Z",
+        "overall": "pass",
+        "criteria": {
+          "maxTestRmse": null,
+          "minTestR2": null,
+          "minCoverage": null,
+          "maxCoverage": null,
+          "maxGroupRmse": null,
+          "requireNoCritical": true
+        },
+        "groupColumn": null,
+        "groupPerformance": [],
+        "outcomes": [
+          {
+            "key": "maxTestRmse",
+            "label": "Maximum test RMSE",
+            "actual": 21.232033589319766,
+            "requirement": "Not configured",
+            "status": "not-evaluated",
+            "note": ""
+          },
+          {
+            "key": "minTestR2",
+            "label": "Minimum test R²",
+            "actual": 0.6593089290213527,
+            "requirement": "Not configured",
+            "status": "not-evaluated",
+            "note": ""
+          },
+          {
+            "key": "coverage",
+            "label": "Test interval coverage",
+            "actual": 0.9166666666666666,
+            "requirement": "Not configured",
+            "status": "not-evaluated",
+            "note": ""
+          },
+          {
+            "key": "maxGroupRmse",
+            "label": "Maximum group test RMSE",
+            "actual": null,
+            "requirement": "Not configured",
+            "status": "not-evaluated",
+            "note": ""
+          },
+          {
+            "key": "noCritical",
+            "label": "No critical data-quality findings",
+            "actual": 0,
+            "requirement": "0 critical findings",
+            "status": "pass",
+            "note": ""
+          }
+        ]
+      }
+    },
+    "approval": {
+      "schemaVersion": 2,
+      "status": "draft",
+      "modelName": "",
+      "developer": "",
+      "owner": "",
+      "reviewer": "",
+      "approver": "",
+      "operator": "",
+      "administrator": "",
+      "reviewerRole": "reviewer",
+      "decisionDate": "",
+      "reviewDate": "",
+      "intendedUse": "",
+      "prohibitedUses": "",
+      "limitations": "",
+      "conditions": "",
+      "notes": "",
+      "featureUnits": {},
+      "featureDescriptions": {},
+      "monitoringRequirements": {},
+      "history": []
+    },
+    "monitoring": {
+      "records": [],
+      "latest": null,
+      "rules": null,
+      "revalidation": null
+    },
+    "governance": {
+      "lifecycleStatus": "draft",
+      "changeAssessments": [],
+      "revalidationTriggers": []
+    },
+    "warnings": [],
+    "execution": {
+      "id": "job-9f307d68-8e61-484c-a18f-bea9194f99c8",
+      "type": "train-model",
+      "status": "completed",
+      "progress": 1,
+      "message": "Calculating point and interval diagnostics…",
+      "metadata": {
+        "modelType": "polynomial",
+        "fileName": "ems-fixtures-pipe120.csv",
+        "rowCount": 120
+      },
+      "startedAt": "2026-11-29T08:44:47.570Z",
+      "finishedAt": "2026-11-29T08:44:47.581Z",
+      "cancelRequested": false,
+      "error": null,
+      "resultMetadata": {
+        "modelType": "polynomial",
+        "testRmse": 21.232033589319766,
+        "splitSummary": {
+          "training": 72,
+          "validation": 24,
+          "test": 24
+        }
+      }
+    },
+    "status": "completed"
+  },
+  "comparisonDescriptor": {
+    "datasetFingerprint": "8413161f7507a4c44e672764c4f4f24a7b25b80838452df9738ff066f0383902",
+    "datasetRows": 120,
+    "intervalLevel": 0.95,
+    "preprocessing": {
+      "categoricalEncoding": "onehot",
+      "categoricalMissing": "missing",
+      "dropFirstCategory": true,
+      "maxCategories": 50,
+      "numericMissing": "mean",
+      "numericScaling": "standard"
+    },
+    "selectedFeatures": [
+      "pipe_length_m",
+      "pipe_diameter_m",
+      "flow_velocity_m_s",
+      "fluid_density_kg_m3",
+      "dynamic_viscosity_pa_s"
+    ],
+    "splitConfig": {
+      "percentages": {
+        "test": 20,
+        "training": 60,
+        "validation": 20
+      },
+      "seed": 42,
+      "strategy": "random"
+    },
+    "splitMembership": {
+      "test": [
+        5,
+        60,
+        7,
+        85,
+        49,
+        2,
+        64,
+        73,
+        112,
+        117,
+        34,
+        82,
+        113,
+        29,
+        54,
+        98,
+        72,
+        33,
+        62,
+        22,
+        80,
+        102,
+        55,
+        74
+      ],
+      "training": [
+        68,
+        120,
+        67,
+        52,
+        108,
+        32,
+        61,
+        31,
+        35,
+        89,
+        45,
+        3,
+        70,
+        81,
+        56,
+        13,
+        101,
+        95,
+        23,
+        79,
+        11,
+        38,
+        59,
+        97,
+        9,
+        43,
+        92,
+        118,
+        57,
+        75,
+        77,
+        115,
+        24,
+        30,
+        91,
+        12,
+        28,
+        14,
+        42,
+        15,
+        78,
+        20,
+        41,
+        119,
+        46,
+        90,
+        106,
+        26,
+        65,
+        37,
+        94,
+        109,
+        86,
+        84,
+        51,
+        36,
+        104,
+        88,
+        103,
+        8,
+        10,
+        99,
+        87,
+        116,
+        71,
+        63,
+        69,
+        48,
+        83,
+        96,
+        105,
+        107
+      ],
+      "validation": [
+        16,
+        39,
+        66,
+        58,
+        25,
+        18,
+        53,
+        21,
+        93,
+        47,
+        6,
+        110,
+        40,
+        111,
+        114,
+        44,
+        76,
+        17,
+        4,
+        50,
+        121,
+        19,
+        100,
+        27
+      ]
+    },
+    "target": "pressure_drop_kpa",
+    "targetTransform": {
+      "lambda": 0,
+      "type": "none"
+    }
+  },
+  "comparisonKey": "comparison-3ddf1355c9064d76590d18d14506872478cef6828be7937f81b0047b43c3c20a",
+  "experimentLabel": "polynomial-88a7980b",
+  "sourceAppVersion": "2026.11.0",
+  "migration": null,
+  "exportProfile": "prediction-model"
+}

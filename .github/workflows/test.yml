@@ -33,7 +33,8 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "18"
+          # Node 22 LTS (Node 18 reached end of life in April 2025).
+          node-version: "22"
           cache: npm
 
       # Python 3 is used only as a static file server for the app under test.

@@ -357,6 +357,7 @@
         </div>
         <div id="exploreInterpretation" class="explore-interpretation" aria-live="polite"></div>
         <div id="exploreEngineering" class="explore-interpretation explore-engineering" aria-live="polite"></div>
+        <div id="exploreGeneralisation" class="explore-interpretation explore-generalisation" aria-live="polite" hidden></div>
         <div class="warning-box">
           <strong>Important:</strong> good test performance does not guarantee safe extrapolation.
           Predictions outside the range of the training data — or for conditions the data never
@@ -836,7 +837,7 @@ jupyter lab notebooks/pipe_pressure_drop.ipynb</code></pre>
           <h3 class="model-group-title step-heading"><span class="step-badge">2</span> Choose a model: recommended starting models</h3>
           <div class="model-grid">
             <label class="model-card"><input type="radio" name="modelType" value="linear" checked><span><strong>Linear regression</strong><small>Fits one straight-line (weighted-sum) relationship. Fast, easy to explain, and the baseline every other model should beat.</small><small class="model-meta"><span class="model-family-chip">Equation-based</span> Fast, interpretable baseline with analytical prediction intervals.</small></span></label>
-            <label class="model-card"><input type="radio" name="modelType" value="forest"><span><strong>Random forest</strong><small>Averages many decision trees. Captures curved relationships and interactions with little tuning; a strong general-purpose choice.</small><small class="model-meta"><span class="model-family-chip">Tree-based</span> Tree ensemble with approximate between-tree intervals.</small></span></label>
+            <label class="model-card"><input type="radio" name="modelType" value="forest"><span><strong>Random forest</strong><small>Averages many decision trees. Captures curved relationships and interactions with little tuning; a strong general-purpose choice.</small><small class="model-meta"><span class="model-family-chip">Tree-based</span> Tree ensemble; prediction intervals calibrated on the validation rows.</small></span></label>
             <label class="model-card"><input type="radio" name="modelType" value="gboost"><span><strong>Gradient-boosted trees</strong><small>Builds small trees one after another, each correcting the last. Often the most accurate on tabular data; needs more rows and care than a forest.</small><small class="model-meta"><span class="model-family-chip">Tree-based</span> Sequential shallow trees for strong nonlinear tabular prediction.</small></span></label>
           </div>
         </div>
@@ -847,7 +848,7 @@ jupyter lab notebooks/pipe_pressure_drop.ipynb</code></pre>
             <p class="model-family-hint">One explicit equation that is easy to explain and check against the physics. The straight-line variants differ in how they handle correlated inputs, outliers and bounds; the polynomial response surface adds squared and interaction terms to follow smooth curves.</p>
             <div class="model-grid">
               <label class="model-card"><input type="radio" name="modelType" value="polynomial"><span><strong>Polynomial response surface</strong><small>A smooth curved surface written as an explicit equation, with squared and interaction terms. The classic engineering surrogate for simulation sweeps and designed experiments; needs few inputs relative to rows.</small><small class="model-meta"><span class="model-family-chip">Equation-based</span> Least-squares fit of polynomial terms with analytical prediction intervals.</small></span></label>
-              <label class="model-card"><input type="radio" name="modelType" value="ridge"><span><strong>Ridge regression</strong><small>Linear regression that keeps coefficients small, so it stays stable when inputs are strongly correlated with each other.</small><small class="model-meta"><span class="model-family-chip">Equation-based</span> L2 coefficient shrinkage with bootstrap uncertainty.</small></span></label>
+              <label class="model-card"><input type="radio" name="modelType" value="ridge"><span><strong>Ridge regression</strong><small>Linear regression that keeps coefficients small, so it stays stable when inputs are strongly correlated with each other.</small><small class="model-meta"><span class="model-family-chip">Equation-based</span> L2 coefficient shrinkage; prediction intervals calibrated on the validation rows.</small></span></label>
               <label class="model-card"><input type="radio" name="modelType" value="elasticnet"><span><strong>Elastic net</strong><small>Linear regression that can shrink unhelpful inputs to exactly zero, leaving a simpler model.</small><small class="model-meta"><span class="model-family-chip">Equation-based</span> Combined L1 and L2 shrinkage for sparse, correlated linear models.</small></span></label>
               <label class="model-card"><input type="radio" name="modelType" value="robust"><span><strong>Huber robust regression</strong><small>Linear regression that is pulled less by a few badly wrong measurements (outliers).</small><small class="model-meta"><span class="model-family-chip">Equation-based</span> Downweights large residuals to reduce outlier influence.</small></span></label>
               <label class="model-card"><input type="radio" name="modelType" value="quantile"><span><strong>Linear quantile regression</strong><small>Predicts a chosen percentile, such as a lower and an upper bound, instead of only the average.</small><small class="model-meta"><span class="model-family-chip">Equation-based</span> Predicts a conditional quantile and fitted lower/upper quantile bounds.</small></span></label>
@@ -857,7 +858,7 @@ jupyter lab notebooks/pipe_pressure_drop.ipynb</code></pre>
             <h4 class="model-family-title">Tree-based family</h4>
             <p class="model-family-hint">Yes/no splits on the inputs. They capture curved relationships and interactions; Random forest and Gradient-boosted trees above are the stronger members.</p>
             <div class="model-grid">
-              <label class="model-card"><input type="radio" name="modelType" value="tree"><span><strong>Decision tree</strong><small>One readable set of yes/no rules. Easy to inspect, but less accurate and less stable than a forest.</small><small class="model-meta"><span class="model-family-chip">Tree-based</span> Nonlinear model with approximate leaf-based intervals.</small></span></label>
+              <label class="model-card"><input type="radio" name="modelType" value="tree"><span><strong>Decision tree</strong><small>One readable set of yes/no rules. Easy to inspect, but less accurate and less stable than a forest.</small><small class="model-meta"><span class="model-family-chip">Tree-based</span> Nonlinear model with prediction intervals calibrated on the validation rows.</small></span></label>
             </div>
           </div>
           <div class="model-family">
@@ -939,7 +940,7 @@ jupyter lab notebooks/pipe_pressure_drop.ipynb</code></pre>
             <label>Requested interval coverage
               <select id="intervalLevel"><option value="0.8">80%</option><option value="0.9">90%</option><option value="0.95" selected>95%</option><option value="0.99">99%</option></select>
             </label>
-            <label id="bootstrapSamplesLabel">Bootstrap models for ridge<input id="bootstrapSamples" type="number" min="10" max="100" value="30"></label>
+            <label id="bootstrapSamplesLabel">Bootstrap models for ridge (only without validation rows)<input id="bootstrapSamples" type="number" min="10" max="100" value="30"></label>
           </div>
         </div>
         <div id="splitPreview" class="info-box">Choose a split strategy. A split summary will be shown before training.</div>
@@ -967,7 +968,7 @@ jupyter lab notebooks/pipe_pressure_drop.ipynb</code></pre>
                     <tr><td>Gradient boosting</td><td>80 stages, learning rate = 0.05, depth = 3, row sample = 0.8.</td><td>Moderate to slow; sequential tree ensemble.</td></tr>
                     <tr><td>k-nearest neighbours</td><td>k = 7, inverse-distance weighting, Euclidean distance.</td><td>Fast fit; prediction can be heavier on large data.</td></tr>
                     <tr><td>Quantile regression</td><td>Median with lower/upper quantiles from the requested interval, 1500 iterations.</td><td>Moderate; interval behaviour differs from residual intervals.</td></tr>
-                    <tr><td>Gaussian process</td><td>RBF kernel, length scale = 1, signal variance = 1, noise = 0.1, stochastic kernel-search iterations = 8; representative subset if needed.</td><td>Can be slow; native uncertainty.</td></tr>
+                    <tr><td>Gaussian process</td><td>RBF kernel; length scale, signal variance and noise estimated by maximum marginal likelihood; representative subset if needed.</td><td>Can be slow; native uncertainty.</td></tr>
                     <tr><td>Neural network</td><td>64 → 32 hidden layers, ReLU, Adam, learning rate = 0.001, dropout = 0.1, early stopping.</td><td>Can be slow and iterative.</td></tr>
                   </tbody>
                 </table>
@@ -1333,7 +1334,7 @@ jupyter lab notebooks/pipe_pressure_drop.ipynb</code></pre>
     <h2>Privacy and network behaviour</h2>
     <p>CSV data, preprocessing, training, diagnostics and predictions run in this browser. The app has no analytics, cloud-storage or data-upload endpoint.</p>
     <p>Every library the app uses is bundled with it, so it makes no request to any other site. Once the page has loaded it keeps working offline.</p>
-    <p>Nothing is kept in this browser after you close the page unless you switch on <strong>Local recovery</strong> (footer), which saves your current project, including fitted models that can contain training rows.</p>
+    <p>Nothing is kept in this browser after you close the page unless you switch on <strong>Local recovery</strong> (footer), which saves your current project in this browser. That copy contains every row's values for the inputs and target you used, not only the fitted models.</p>
     <p>Downloaded projects, models and prediction files may contain sensitive derived information. Store and share them appropriately.</p>
     <form method="dialog"><button class="button primary">Close</button></form>
   </dialog>
@@ -1355,7 +1356,7 @@ jupyter lab notebooks/pipe_pressure_drop.ipynb</code></pre>
       <section id="recoveryPanel" class="subpanel compact-governance-panel">
         <h3>Local recovery</h3>
         <label class="toggle-inline"><input id="recoveryEnabled" type="checkbox"> Keep a recovery copy of my work in this browser</label>
-        <p class="fine-print">Off unless you switch it on. When on, the current project is saved in this browser's storage after each training run, so you can restore it after closing the page. It includes fitted models, and some (k-nearest neighbours, Gaussian process) contain training rows. Anyone using this browser profile can restore it, so leave it off on shared computers. Switching it off deletes the saved copy.</p>
+        <p class="fine-print">Off unless you switch it on. When on, the current project is saved in this browser's storage after each training run, approval, monitoring check or project restoration, so you can restore it after closing the page. It is not a copy of your CSV file, but it contains your data in another form: every training, validation and test row's values for the inputs and target you used (so the result plots can be redrawn), plus fitted models, results, and approval and monitoring records. Anyone using this browser profile can restore it, so leave it off on shared computers. Switching it off deletes the saved copy.</p>
         <div id="recoverySummary" class="recovery-summary">Local recovery is off.</div>
         <div class="action-row wrap"><button id="restoreRecoveryBtn" class="button secondary" type="button" disabled>Restore snapshot</button><button id="discardRecoveryBtn" class="button secondary" type="button" disabled>Discard snapshot</button></div>
       </section>

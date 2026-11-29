@@ -412,7 +412,7 @@
       }
     },
     bootstrapSamples: {
-      what: 'Ridge regression only: how many refits are used to estimate its prediction intervals.',
+      what: 'Ridge regression only, and only when there are no validation rows (otherwise its intervals are calibrated on the validation rows): how many refits are used to estimate its prediction intervals.',
       choices: function (value) { return value + ' refits: more give smoother intervals but take longer. 30 is enough while exploring; 100 for a final model.'; }
     }
   };

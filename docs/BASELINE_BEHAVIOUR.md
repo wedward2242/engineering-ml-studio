@@ -1,5 +1,7 @@
 # Baseline behaviour — Engineering ML Studio
 
+> **Historical document.** A point-in-time record (the inherited baseline, before redevelopment); parts no longer describe the application. For the current state see [`WORKPLAN.md`](WORKPLAN.md) §2 and the index in [`README.md`](README.md).
+
 This document records the **observable behaviour of the current (inherited) application** so that
 future UX and code changes can be checked against a known-good baseline. It describes behaviour as
 it is **today**, before any redesign.

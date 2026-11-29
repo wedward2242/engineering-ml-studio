@@ -1,5 +1,7 @@
 # UX Redesign Plan — Engineering ML Studio
 
+> **Historical document.** A point-in-time record (the original UX redesign plan); parts no longer describe the application. For the current state see [`WORKPLAN.md`](WORKPLAN.md) §2 and the index in [`README.md`](README.md).
+
 > **Status update (Phase 1).** The **first increment of this plan is now prototyped**: a new landing
 > page and a guided beginner **Explore mode**, with **Project mode** preserving the inherited workflow
 > unchanged. Explore has since been revised to be **problem-led and engineering-focused** — it opens on
