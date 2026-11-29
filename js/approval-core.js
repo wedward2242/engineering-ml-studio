@@ -201,6 +201,11 @@
     for (let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i); return bytes;
   }
 
+  function signaturesRequired() {
+    const keys = (global.LRS_BUILD_CONFIG && global.LRS_BUILD_CONFIG.trustedSigningKeys) || {};
+    return Object.keys(keys).length > 0;
+  }
+
   async function verifyOrganizationalSignature(packageObject) {
     const signature = packageObject && packageObject.organizationalSignature;
     if (!signature || signature.status === 'unsigned' || !signature.value) return { present:false, verified:false, status:'not-present', signer:null, keyId:null };
@@ -231,9 +236,16 @@
     if (isExpired(approval)) throw new Error(`The package review date (${approval.reviewDate}) has passed. Ask the model owner to review and reissue it.`);
     const vectorResults = runTestVectors({...input, modelArtifact:artifact});
     if (!vectorResults.passed) throw new Error('Package self-test failed. Do not use this package for prediction.');
+    // Trust model (WORKPLAN §8, 2026-11-29). The SHA-256 checksum is stored inside the package, so
+    // anyone who edits the file can recompute it: it detects accidental damage, not deliberate
+    // changes, and says nothing about who made the package. Authenticity needs an organisational
+    // signature checked against a key pinned in this deployment's build-config. Where such keys are
+    // configured, a valid signature is REQUIRED; otherwise removing the signature from a signed
+    // package would turn it into an accepted unsigned one.
     const signatureVerification = await verifyOrganizationalSignature(input);
     if (signatureVerification.present && !signatureVerification.verified) throw new Error(`Organizational signature verification failed${signatureVerification.error ? `: ${signatureVerification.error}` : '.'}`);
-    return { package:clone(input), artifact, approval, integrityVerified:true, signatureVerification, testVectorResults:vectorResults };
+    if (signaturesRequired() && !signatureVerification.verified) throw new Error('This deployment only accepts packages signed with one of its trusted keys, and this package is not signed.');
+    return { package:clone(input), artifact, approval, integrityVerified:true, checksumMatched:true, authenticityVerified:signatureVerification.verified, signatureVerification, testVectorResults:vectorResults };
   }
 
   function runTestVectors(packageObject) {
@@ -300,13 +312,13 @@
     <h2>Acceptance criteria</h2><p>Overall result: <strong>${esc(acceptance && acceptance.overall || 'not-evaluated')}</strong></p><table><thead><tr><th>Status</th><th>Requirement</th><th>Observed</th><th>Criterion</th><th>Note</th></tr></thead><tbody>${outcomeRows}</tbody></table>
     <h2>Operational input schema</h2><table><thead><tr><th>Feature</th><th>Type</th><th>Unit</th><th>Description</th><th>Training support</th></tr></thead><tbody>${schemaRows}</tbody></table>
     <h2>Approval history</h2><table><thead><tr><th>Recorded</th><th>Status</th><th>Reviewer</th><th>Review date</th><th>Note</th></tr></thead><tbody>${historyRows}</tbody></table>
-    <p><strong>Additional notes</strong><br>${esc(approval.notes || 'None')}</p><p class="footer">Original CSV data are not embedded in this report or in Engineering ML Studio project files.</p></body></html>`;
+    <p><strong>Additional notes</strong><br>${esc(approval.notes || 'None')}</p><p class="footer">This report does not contain the training data. Engineering ML Studio project files do: they keep each row's values for the selected inputs and target.</p></body></html>`;
   }
 
   global.LRSApproval = Object.freeze({
     version:'1.0.11', packageSchemaVersion:PACKAGE_SCHEMA_VERSION, statuses:APPROVAL_STATUSES,
     stableStringify, normalizeApproval, buildInputSchema, validateApproval, appendDecisionHistory,
-    isExpired, createTestVectors, createApprovedPackage, verifyApprovedPackage, verifyOrganizationalSignature, runTestVectors,
+    isExpired, createTestVectors, createApprovedPackage, verifyApprovedPackage, verifyOrganizationalSignature, signaturesRequired, runTestVectors,
     validateInputCsv, buildValidationReportHtml
   });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "serialNumber": "urn:uuid:fb740f13-047d-47ba-ad91-65b1d06f0260",
-  "version": 2,
+  "version": 3,
   "metadata": {
     "timestamp": "2026-11-28T12:00:00Z",
     "component": {
@@ -12,7 +12,7 @@
       "properties": [
         {
           "name": "edition",
-          "value": "multi-edition static browser application"
+          "value": "single static browser application; all libraries bundled, no runtime network dependencies"
         },
         {
           "name": "engine",
@@ -42,6 +42,13 @@
           "name": "purpose",
           "value": "interactive charts"
         }
+      ],
+      "purl": "pkg:npm/plotly.js-dist-min@3.3.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e2b0f77ee8156ff9d525852fe4acb7bfe7d85e8a2e1da0523f6d16209b848968"
+        }
       ]
     },
     {
@@ -51,7 +58,7 @@
       "licenses": [
         {
           "license": {
-            "name": "Project distribution terms"
+            "id": "MIT"
           }
         }
       ],
@@ -62,32 +69,17 @@
         },
         {
           "name": "purpose",
-          "value": "CSV import fallback"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "name": "Papa Parse",
-      "version": "5.5.4",
-      "licenses": [
+          "value": "CSV import and export (the only CSV parser)"
+        },
         {
-          "license": {
-            "id": "MIT"
-          }
+          "name": "licenceNote",
+          "value": "Part of Local Regression Studio by Yu Duan; covered by its MIT-style notice in LICENSES.txt"
         }
       ],
-      "purl": "pkg:npm/papaparse@5.5.4",
-      "externalReferences": [
+      "hashes": [
         {
-          "type": "distribution",
-          "url": "https://cdn.jsdelivr.net/npm/papaparse@5.5.4/papaparse.min.js"
-        }
-      ],
-      "properties": [
-        {
-          "name": "delivery",
-          "value": "pinned CDN URL, hybrid mode only; never loaded with ?localOnly=1"
+          "alg": "SHA-256",
+          "content": "f1f843ae64e227fde89fa2d5620f338693c9a5b27217a5a053b171d1c288cda7"
         }
       ]
     }

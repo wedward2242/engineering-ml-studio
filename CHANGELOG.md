@@ -4,6 +4,22 @@ Engineering ML Studio uses calendar versioning, `YYYY.MM.PATCH`: a release is na
 and fixes within the same month increase the last number. Saved-file schema versions are independent of the
 release version, so files from earlier releases keep opening. Release process: `docs/DEVELOPMENT.md` → "Releasing".
 
+## Unreleased — corrections from the 2026-11-29 independent audit
+
+Not yet released: a release follows only after independent acceptance (`docs/AUDIT_REMEDIATION.md`).
+
+### Privacy, security and trust
+- The app now loads only its bundled libraries; it makes no request to any other site, and its Content
+  Security Policy allows only the same site. (2026.11.0 loaded two libraries from a CDN by default.)
+- Local recovery is now opt-in: nothing from your project is kept in the browser unless you switch it on,
+  and switching it off deletes the saved copy. A copy saved automatically by 2026.11.0 is announced when
+  the app opens, with options to restore or delete it.
+- The privacy statement, security policy and threat model now describe this build. They state plainly
+  that project files and recovery copies contain each row's values for the inputs and target used.
+- Approved packages: the checksum is described as corruption detection, not tamper protection. Where a
+  deployment configures trusted signing keys, a valid signature is now required, so a package with its
+  signature removed is rejected.
+
 ## 2026.11.0 — first Engineering ML Studio release
 
 The first release under the project's own version. Earlier builds reported the inherited Local Regression

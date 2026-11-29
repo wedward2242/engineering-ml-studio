@@ -39,7 +39,7 @@ Third-party components
 Third-party components retain their own licences:
 
   Plotly.js v3.3.1 — MIT — bundled at vendor/plotly-3.3.1.min.js
-  Papa Parse v5.5.4 — MIT — loaded from a pinned CDN URL in hybrid mode only
+  (Papa Parse, formerly loaded from a CDN, is no longer used.)
   CSV Lite — included as part of the original Local Regression Studio work
 
 See THIRD_PARTY_NOTICES.md, LICENSES.txt and SBOM.cdx.json.

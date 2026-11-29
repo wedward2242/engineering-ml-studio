@@ -44,7 +44,7 @@ Third-party components inherited from the original project retain their own lice
 [`SBOM.cdx.json`](SBOM.cdx.json). Summary (confirmed from the source):
 
 - **Plotly.js v3.3.1** — MIT, bundled at `vendor/plotly-3.3.1.min.js`.
-- **Papa Parse v5.5.4** — MIT, loaded from a pinned CDN URL in hybrid mode only.
+- **Papa Parse v5.5.4** — no longer used; earlier releases could load it from a CDN.
 - **CSV Lite** — local parser included as part of the original application.
 
 ## Copyright in new contributions

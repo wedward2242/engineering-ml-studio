@@ -169,7 +169,7 @@
     .display.math{display: block; text-align: center; margin: 0.5rem auto;}
   
 
-    /* Engineering ML Studio v1.0.11 standalone documentation layout fix.
+    /* Engineering ML Studio standalone documentation layout fix.
        Pandoc's default max-width was too narrow when guides opened from the sidebar. */
     body {
       max-width: none !important;
@@ -230,189 +230,48 @@
 <header id="title-block-header">
 <h1 class="title">Security and Privacy</h1>
 </header>
-<div class="doc-layout"><aside aria-label="Document contents" class="doc-sidebar"><nav id="TOC" role="doc-toc">
-<ul>
-<li><a href="#security-and-privacy" id="toc-security-and-privacy">Security and privacy</a></li>
-<li><a href="#privacy" id="toc-privacy">Privacy</a></li>
-<li><a href="#security-policy" id="toc-security-policy">Security
-Policy</a>
-<ul>
-<li><a href="#supported-release" id="toc-supported-release">Supported
-release</a></li>
-<li><a href="#reporting-a-vulnerability" id="toc-reporting-a-vulnerability">Reporting a vulnerability</a></li>
-<li><a href="#security-properties" id="toc-security-properties">Security
-properties</a></li>
-<li><a href="#organizational-signatures" id="toc-organizational-signatures">Organizational signatures</a></li>
-<li><a href="#known-security-boundaries" id="toc-known-security-boundaries">Known security boundaries</a></li>
-<li><a href="#security-update-process" id="toc-security-update-process">Security update process</a></li>
-</ul></li>
-<li><a href="#threat-model" id="toc-threat-model">Threat Model</a>
-<ul>
-<li><a href="#protected-assets" id="toc-protected-assets">Protected
-assets</a></li>
-<li><a href="#primary-threats-and-controls" id="toc-primary-threats-and-controls">Primary threats and
-controls</a></li>
-<li><a href="#trust-boundaries" id="toc-trust-boundaries">Trust
-boundaries</a></li>
-</ul></li>
-</ul>
-</nav></aside><main class="doc-main" id="main-content"><h1 id="security-and-privacy">Security and privacy</h1><h1 id="privacy">Privacy</h1><p>Engineering ML Studio processes CSV data, preprocessing, training,
-diagnostics, monitoring, and predictions in the user’s browser. It has
-no analytics, account service, cloud storage, remote model execution, or
-data-upload endpoint.</p><p>The Full Studio may load pinned Plotly and CSV parser assets from
-jsDelivr when deliberately started in hybrid mode. Those requests are
-for application libraries, not user CSV data. The local launchers
-default to bundled libraries. Strict-offline and Prediction-only
-editions force bundled assets and use a CSP that disallows remote script
-and connection sources.</p><p>The original CSV is not embedded in saved projects, models,
-experiment records, approved prediction packages, governance reports, or
-recovery snapshots. Derived artifacts can nevertheless reveal sensitive
-information through feature names, ranges, categories, coefficients,
-stored rows, predictions, residuals, approval notes, and monitoring
-outcomes. Treat downloads as potentially sensitive.</p><p>Local browser storage is used only for an optional recovery snapshot
-and user interface state. The recovery snapshot excludes the original
-CSV. Users can discard it from the recovery panel or clear site storage
-through the browser.</p><hr/><h1 id="security-policy">Security Policy</h1><h2 id="supported-release">Supported release</h2><p>The supported reference release is Engineering ML Studio v1.0.11.
-Security corrections should be distributed as a new signed or
-checksum-verifiable release rather than by replacing files silently.</p><h2 id="reporting-a-vulnerability">Reporting a vulnerability</h2><p>Report suspected vulnerabilities privately to the application owner
-or deployment administrator. Include the application version, edition,
-browser, steps to reproduce, affected artifact type, and whether raw
-user data are required. Do not attach sensitive datasets unless an
-approved secure channel is available.</p><h2 id="security-properties">Security properties</h2><ul>
-<li>Browser-local model development and prediction</li>
-<li>No analytics, remote training, cloud-storage, or CSV-upload
-endpoint</li>
-<li>Strict-offline editions with no permitted remote script or
-connection sources</li>
-<li>SHA-256 artifact integrity for approved prediction packages</li>
-<li>Optional ECDSA P-256 organizational signature verification against
-administrator-pinned public keys</li>
-<li>Import file-size and structural-complexity limits</li>
-<li>CSV row/column limits and duplicate-header rejection</li>
-<li>Spreadsheet-formula injection protection in generated CSV files</li>
-<li>HTML escaping of user-controlled labels and governance text</li>
-<li>Bounded model and tuning workloads</li>
-</ul><h2 id="organizational-signatures">Organizational signatures</h2><p>The app does not create organizational signatures or store private
-keys. A deployment may configure trusted public JWK values in
-<code>js/build-config.js</code> under <code>trustedSigningKeys</code>.
-Signed packages are accepted only when the declared <code>keyId</code>
-exists in that trusted map and the ECDSA signature verifies over the
-package SHA-256 digest.</p><p>An embedded public key is not treated as organizational trust. Key
-distribution, rotation, revocation, custody, and signer identity are
-deployment responsibilities.</p><h2 id="known-security-boundaries">Known security boundaries</h2><ul>
-<li>Prediction-only mode is a workflow restriction, not authentication
-or authorization.</li>
-<li>Governance names and roles are recorded metadata, not verified
-identities.</li>
-<li>A malicious user with permission to replace application files can
-also replace configuration and trusted keys; protect the deployment
-directory with ordinary hosting and operating-system controls.</li>
-<li>Browser memory exhaustion cannot be eliminated completely. The app
-validates documented limits and refuses oversized structures, but
-administrators should set web-server upload limits as an additional
-control.</li>
-<li>The Full Studio hybrid edition permits pinned jsDelivr sources
-through its CSP when hybrid mode is enabled. Use Strict-offline for
-controlled environments.</li>
-</ul><h2 id="security-update-process">Security update process</h2><ol type="1">
-<li>Reproduce and classify the issue.</li>
-<li>Correct it on a new maintenance branch.</li>
-<li>Add a regression test.</li>
-<li>Run numerical, migration, security, and browser checks.</li>
-<li>Publish a new version, checksum, manifest, SBOM, test report, and
-release notes.</li>
-<li>Inform operators whether approved model packages need reissue or
-revalidation.</li>
-</ol><hr/><h1 id="threat-model">Threat Model</h1><h2 id="protected-assets">Protected assets</h2><ul>
-<li>Training and prediction CSV data</li>
-<li>Fitted model and preprocessing state</li>
-<li>Approved prediction packages</li>
-<li>Governance and monitoring records</li>
-<li>Trusted organizational public keys</li>
-<li>Release files and manifests</li>
-</ul><h2 id="primary-threats-and-controls">Primary threats and controls</h2><table>
-<colgroup>
-<col style="width: 33%"/>
-<col style="width: 33%"/>
-<col style="width: 33%"/>
-</colgroup>
-<thead>
-<tr class="header">
-<th>Threat</th>
-<th>Controls</th>
-<th>Residual risk</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>Sensitive data sent externally</td>
-<td>Local processing; no upload endpoint; strict-offline CSP</td>
-<td>Browser extensions, compromised host, or custom modifications remain
-outside app control</td>
-</tr>
-<tr class="even">
-<td>Malicious/oversized CSV</td>
-<td>File, row, and column limits; duplicate-header checks; bounded
-workloads</td>
-<td>Complex but within-limit data can still consume substantial
-memory</td>
-</tr>
-<tr class="odd">
-<td>Malformed/oversized JSON</td>
-<td>File, depth, node, array, type, schema, and hash checks</td>
-<td>Novel semantic corruption may require additional model-specific
-checks</td>
-</tr>
-<tr class="even">
-<td>Spreadsheet formula injection</td>
-<td>Prefix dangerous exported cells with an apostrophe</td>
-<td>Users can manually remove protection after download</td>
-</tr>
-<tr class="odd">
-<td>HTML/script injection</td>
-<td>Escaping and CSP</td>
-<td>Deployment modifications can weaken CSP</td>
-</tr>
-<tr class="even">
-<td>Package tampering</td>
-<td>SHA-256 integrity and embedded self-test vectors</td>
-<td>Hash alone does not prove organizational origin</td>
-</tr>
-<tr class="odd">
-<td>False signer identity</td>
-<td>Administrator-pinned trusted keys</td>
-<td>Key custody, rotation, and revocation are organizational
-responsibilities</td>
-</tr>
-<tr class="even">
-<td>Unauthorized Studio access</td>
-<td>Separate prediction edition and deployment guidance</td>
-<td>Static editions do not provide authentication</td>
-</tr>
-<tr class="odd">
-<td>Model misuse outside scope</td>
-<td>Intended/prohibited uses, applicability warnings, approval
-status</td>
-<td>Human process can ignore warnings</td>
-</tr>
-<tr class="even">
-<td>Stale model</td>
-<td>Review dates, monitoring, revalidation triggers,
-suspension/expiry</td>
-<td>Monitoring data can be late or incomplete</td>
-</tr>
-<tr class="odd">
-<td>Supply-chain compromise</td>
-<td>Bundled libraries, version inventory, SBOM, manifest, strict-offline
-edition</td>
-<td>Reference build is checksum-verifiable but not signed by a private
-release key</td>
-</tr>
-</tbody>
-</table><h2 id="trust-boundaries">Trust boundaries</h2><p>The browser, operating system, hosting environment, installed
-extensions, and organizational identity system are outside the
-JavaScript application’s control. The app assumes its own static files
-and configured trusted keys have not been replaced by an attacker with
-deployment access.</p></main></div></div></div>
+<div class="doc-layout"><aside aria-label="Document contents" class="doc-sidebar"><nav id="TOC" role="doc-toc"><ul><li><a href="#security-and-privacy">Security and privacy</a><ul><li><a href="#privacy">Privacy</a><ul><li><a href="#where-your-data-is-processed">Where your data is processed</a></li><li><a href="#network-requests">Network requests</a></li><li><a href="#what-is-stored-in-your-browser">What is stored in your browser</a></li><li><a href="#files-you-download">Files you download</a></li></ul></li><li><a href="#security-policy">Security Policy</a><ul><li><a href="#supported-release">Supported release</a></li><li><a href="#reporting-a-vulnerability">Reporting a vulnerability</a></li><li><a href="#security-properties-of-this-build">Security properties of this build</a></li><li><a href="#approved-prediction-packages-what-is-and-is-not-proved">Approved prediction packages: what is and is not proved</a><ul><li><a href="#organisational-signatures">Organisational signatures</a></li></ul></li><li><a href="#known-limits">Known limits</a></li><li><a href="#security-update-process">Security update process</a></li></ul></li><li><a href="#threat-model">Threat Model</a><ul><li><a href="#protected-assets">Protected assets</a></li><li><a href="#threats-and-controls">Threats and controls</a></li><li><a href="#trust-boundaries">Trust boundaries</a></li></ul></li></ul></li></ul></nav></aside><main class="doc-main" id="main-content"><h1 id="security-and-privacy">Security and privacy</h1><p>This page collects the privacy statement, security policy and threat model for Engineering ML Studio. The same text is kept in the repository as <code>PRIVACY.md</code>, <code>SECURITY.md</code> and <code>THREAT_MODEL.md</code>.</p><h2 id="privacy">Privacy</h2>
+<p>Engineering ML Studio runs entirely in your web browser. This page describes what the application does with your data. It applies to the public site (<a href="https://weiwangstfc.github.io/engineering-ml-studio/">https://weiwangstfc.github.io/engineering-ml-studio/</a>) and to any copy served from these files.</p>
+<h3 id="where-your-data-is-processed">Where your data is processed</h3>
+<p>Reading your CSV file, preparing data, training, evaluation, prediction and monitoring all happen in the browser tab on your own computer. The application has no server component: no account, no analytics or tracking, no cloud storage, no remote training and no upload endpoint. Your file is never sent anywhere.</p>
+<h3 id="network-requests">Network requests</h3>
+<p>The page and every library it uses (Plotly for charts, CSV Lite for reading files) are loaded from the same site the page comes from. The application makes <strong>no request to any other site</strong>, and its Content Security Policy forbids scripts and connections to other sites. Once the page has loaded it keeps working without a network connection. (This is checked by an automated test, <code>tests/trust.spec.js</code>.)</p>
+<p>Opening the page is an ordinary web request. The host (GitHub Pages for the public site) receives the usual request information, such as your IP address and browser type, as for any website. It never receives your data files, which are read locally.</p>
+<p>Links to the Python notebooks open Google Colab or GitHub only when you click them.</p>
+<h3 id="what-is-stored-in-your-browser">What is stored in your browser</h3>
+<p>By default <strong>nothing</strong> from your project is kept after you close or reload the page: data and results live only in the tab's memory.</p>
+<p><strong>Local recovery</strong> (footer → <em>Local recovery</em>) is off unless you switch it on.</p>
+<ul><li><strong>What:</strong> a copy of your current project — settings, fitted models, results, approval and monitoring records. It is not a copy of your CSV file, but it does contain your data in another form: the results keep, for every training, validation and test row, the values of the inputs and target you used (plus any source, regime or time column used for splitting), so that the result plots can be redrawn. Some fitted models also contain training rows (k-nearest neighbours stores them all; a Gaussian process stores the rows it was fitted on).</li><li><strong>Where:</strong> this browser's local storage for this site, on this computer and browser profile only. On the public site, local storage is shared with other sites under <code>weiwangstfc.github.io</code>.</li><li><strong>When:</strong> after each successful training run, approval, monitoring check or project restoration, while the setting is on.</li><li><strong>How to delete it:</strong> switch <em>Local recovery</em> off (this deletes the saved copy), press <em>Discard snapshot</em>, or clear this site's data in your browser settings.</li></ul>
+<p>Leave it off on shared or public computers.</p>
+<p>Release 2026.11.0 saved this copy automatically. If such a copy is still in your browser, the application says so when it opens and offers to restore or delete it; it is not deleted silently, because it may hold work you want back.</p>
+<h3 id="files-you-download">Files you download</h3>
+<p>Files are written only when you ask.</p>
+<table><thead><tr><th>File</th><th>Contains your data rows?</th></tr></thead><tbody><tr><td>Project (<code>.mlproject</code>)</td><td><strong>Yes.</strong> Like a recovery copy, it keeps every row's values for the inputs and target you used, with predictions and residuals.</td></tr><tr><td>Model (<code>.mlmodel</code>) and approved package (<code>.mlpredict</code>)</td><td>Per-row results are removed. A k-nearest-neighbours or Gaussian-process model still contains training rows; an approved package also holds three example input rows used as self-tests.</td></tr><tr><td>Reports and CSV exports</td><td>What the export shows: for example predictions for the rows you uploaded.</td></tr></tbody></table>
+<p>All of them can also reveal information through feature names, value ranges, categories, coefficients, approval notes and monitoring results. Store and share them as you would the data itself.</p>
+<h2 id="security-policy">Security Policy</h2>
+<h3 id="supported-release">Supported release</h3>
+<p>Security fixes are made on <code>main</code> and published as a new release (see <code>CHANGELOG.md</code>); the public site always serves the latest <code>main</code>. Engineering ML Studio is a static web application: it has one build, served from GitHub Pages or from any web server that serves these files.</p>
+<h3 id="reporting-a-vulnerability">Reporting a vulnerability</h3>
+<p>Please report suspected vulnerabilities privately through GitHub's <em>Report a vulnerability</em> (Security → Advisories) on the repository, or to the maintainer. Include the version (shown in the footer), browser, steps to reproduce and the file type involved. Do not attach sensitive datasets; a small synthetic file that reproduces the problem is enough.</p>
+<h3 id="security-properties-of-this-build">Security properties of this build</h3>
+<ul><li>All processing runs in the browser. There is no server component, account, analytics, remote training, cloud storage or upload endpoint.</li><li>Every library is bundled (<code>vendor/</code>). The application loads no code from other sites, and its Content Security Policy allows scripts and connections from the same site only.</li><li>Nothing is persisted in the browser unless the user switches on <em>Local recovery</em> (see <code>PRIVACY.md</code>).</li><li>Text from user files (column names, categories, file names) and from imported projects is escaped before display; the CSP forbids inline scripts.</li><li>Imports are bounded: file size, CSV rows and columns, JSON depth, node and array counts; duplicate CSV headers are rejected.</li><li>Generated CSV files are protected against spreadsheet formula injection.</li><li><code>js/frame-guard.js</code> refuses to render the application inside a frame (clickjacking).</li><li>Model sizes and tuning workloads are bounded.</li></ul>
+<p>These are checked by automated tests, notably <code>tests/trust.spec.js</code>.</p>
+<h3 id="approved-prediction-packages-what-is-and-is-not-proved">Approved prediction packages: what is and is not proved</h3>
+<table><thead><tr><th>Property</th><th>Provided?</th></tr></thead><tbody><tr><td><strong>Corruption detection</strong> — accidental damage to the file</td><td><strong>Yes.</strong> A SHA-256 checksum stored in the package, plus embedded self-test predictions.</td></tr><tr><td><strong>Integrity against deliberate edits</strong></td><td><strong>No</strong>, on its own. The checksum is stored inside the package, so anyone who edits the file can recompute it.</td></tr><tr><td><strong>Authenticity</strong> — who issued the package</td><td><strong>Only with an organisational signature</strong> checked against a key the deployment trusts (below). The public site configures no trusted keys, so its packages are unsigned and their origin is not verified.</td></tr><tr><td><strong>Trusted provenance of the approval</strong></td><td><strong>No.</strong> Names, roles and decisions in approval records are what the user typed; they are not verified identities.</td></tr></tbody></table>
+<p>The app labels the checksum as corruption detection and shows whether a package is signed.</p>
+<h4 id="organisational-signatures">Organisational signatures</h4>
+<p>The app does not create signatures or hold private keys. A deployment may list trusted public keys (JWK, ECDSA P-256) in <code>js/build-config.js</code> under <code>trustedSigningKeys</code>. When at least one key is configured, <strong>every</strong> package must carry a valid signature from one of those keys: unsigned packages, packages whose signature was removed, and packages edited after signing are all rejected. A public key embedded in a package is never trusted by itself. Key distribution, rotation, revocation and custody are the deploying organisation's responsibility.</p>
+<h3 id="known-limits">Known limits</h3>
+<ul><li>Prediction-only mode is a workflow restriction, not authentication or authorisation.</li><li>Anyone who can replace the application's files can also replace its configuration and trusted keys; protect the hosting location with ordinary access controls.</li><li>GitHub Pages cannot send HTTP security headers, so the CSP is a <code>&lt;meta&gt;</code> tag (which cannot express <code>frame-ancestors</code>) and clickjacking protection relies on <code>js/frame-guard.js</code>.</li><li>The CSP allows inline styles (<code>style-src 'unsafe-inline'</code>), used by the charting library.</li><li>Browser memory exhaustion cannot be ruled out completely; the documented limits reduce it.</li><li>Browser extensions, a compromised computer or a compromised host are outside the application's control.</li></ul>
+<h3 id="security-update-process">Security update process</h3>
+<ol><li>Reproduce and classify the issue.</li><li>Fix it on a branch, with a regression test.</li><li>Run the full test suite.</li><li>Publish a new release with release notes (<code>docs/DEVELOPMENT.md</code> → "Releasing"), stating whether approved packages need to be reissued.</li></ol>
+<h2 id="threat-model">Threat Model</h2>
+<p>Scope: the Engineering ML Studio static web application as built from this repository and served from GitHub Pages or another static host. There is one build; there is no server component.</p>
+<h3 id="protected-assets">Protected assets</h3>
+<ul><li>Users' training and prediction data, and data derived from it (project files, recovery copies)</li><li>Fitted models and preprocessing state</li><li>Approved prediction packages and their approval records</li><li>Trusted organisational public keys, where a deployment configures them</li><li>The application files themselves</li></ul>
+<h3 id="threats-and-controls">Threats and controls</h3>
+<table><thead><tr><th>Threat</th><th>Controls</th><th>Residual risk</th></tr></thead><tbody><tr><td>User data sent to a third party</td><td>All processing in the browser; no upload endpoint; no third-party code; CSP limits scripts and connections to the same site (tested)</td><td>Browser extensions, a compromised computer or host, or modified copies of the app</td></tr><tr><td>User data left on a shared computer</td><td>Nothing persisted unless <em>Local recovery</em> is switched on; switching it off deletes the copy; copies left by 2026.11.0 are announced at start-up</td><td>Downloaded project files contain row values and must be handled as data (see <code>PRIVACY.md</code>)</td></tr><tr><td>Compromised third-party library host</td><td>Libraries bundled in <code>vendor/</code>; no CDN</td><td>A malicious change committed to <code>vendor/</code> itself; versions are listed in <code>SBOM.cdx.json</code></td></tr><tr><td>Malicious or oversized CSV</td><td>File, row and column limits; duplicate-header rejection; bounded workloads</td><td>Large files within limits can still use a lot of memory</td></tr><tr><td>Malformed or oversized JSON import</td><td>File size, depth, node, array, type and schema checks; checksum on approved packages</td><td>New kinds of semantic corruption may need model-specific checks</td></tr><tr><td>HTML or script injection from file content</td><td>Escaping of user-controlled text (tested with a malicious CSV); CSP without inline scripts</td><td>Modified copies of the app could weaken the CSP</td></tr><tr><td>Spreadsheet formula injection in exports</td><td>Dangerous exported cells are prefixed with an apostrophe</td><td>A user can remove the protection after download</td></tr><tr><td>Clickjacking</td><td><code>js/frame-guard.js</code> refuses to render inside a frame</td><td>GitHub Pages cannot send <code>frame-ancestors</code> / <code>X-Frame-Options</code>; a host that can should add them</td></tr><tr><td>Edited approved package (e.g. changed approver or model)</td><td>Without trusted keys: none against deliberate edits — the checksum only detects accidental damage, and the app says so. With trusted keys: a valid signature is required, so edits and signature removal are rejected (tested)</td><td>Deployments without keys must protect packages by other means (access-controlled storage, document management)</td></tr><tr><td>False identity in approval records</td><td>None in the app: names and roles are recorded as typed</td><td>Organisational identity and sign-off processes</td></tr><tr><td>Unauthorised use of the full studio</td><td>None: prediction-only mode is a workflow restriction</td><td>The app has no authentication</td></tr><tr><td>Model used outside its scope or after it is stale</td><td>Intended and prohibited uses, applicability warnings, review dates, monitoring and revalidation</td><td>People can ignore warnings</td></tr></tbody></table>
+<h3 id="trust-boundaries">Trust boundaries</h3>
+<p>The browser, operating system, hosting service, installed extensions and any organisational identity system are outside the application's control. The application assumes its own files and any configured trusted keys have not been replaced by someone with write access to the hosting location.</p></main></div></div></div>
 </body>
 </html>

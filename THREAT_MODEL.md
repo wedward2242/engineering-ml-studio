@@ -1,31 +1,35 @@
 # Threat Model
 
+Scope: the Engineering ML Studio static web application as built from this repository and served from
+GitHub Pages or another static host. There is one build; there is no server component.
+
 ## Protected assets
 
-- Training and prediction CSV data
-- Fitted model and preprocessing state
-- Approved prediction packages
-- Governance and monitoring records
-- Trusted organizational public keys
-- Release files and manifests
+- Users' training and prediction data, and data derived from it (project files, recovery copies)
+- Fitted models and preprocessing state
+- Approved prediction packages and their approval records
+- Trusted organisational public keys, where a deployment configures them
+- The application files themselves
 
-## Primary threats and controls
+## Threats and controls
 
 | Threat | Controls | Residual risk |
 |---|---|---|
-| Sensitive data sent externally | Local processing; no upload endpoint; strict-offline CSP | Browser extensions, compromised host, or custom modifications remain outside app control |
-| Malicious/oversized CSV | File, row, and column limits; duplicate-header checks; bounded workloads | Complex but within-limit data can still consume substantial memory |
-| Malformed/oversized JSON | File, depth, node, array, type, schema, and hash checks | Novel semantic corruption may require additional model-specific checks |
-| Spreadsheet formula injection | Prefix dangerous exported cells with an apostrophe | Users can manually remove protection after download |
-| HTML/script injection | Escaping and CSP | Deployment modifications can weaken CSP |
-| Clickjacking (UI redress) | `js/frame-guard.js` refuses to render the application in a frame, before anything paints | A host that can set response headers should also send `frame-ancestors 'none'` / `X-Frame-Options: DENY`; GitHub Pages cannot, so the script is the only layer there. `frame-ancestors` is **deliberately absent from the `<meta>` CSP**, where browsers ignore it |
-| Package tampering | SHA-256 integrity and embedded self-test vectors | Hash alone does not prove organizational origin |
-| False signer identity | Administrator-pinned trusted keys | Key custody, rotation, and revocation are organizational responsibilities |
-| Unauthorized Studio access | Separate prediction edition and deployment guidance | Static editions do not provide authentication |
-| Model misuse outside scope | Intended/prohibited uses, applicability warnings, approval status | Human process can ignore warnings |
-| Stale model | Review dates, monitoring, revalidation triggers, suspension/expiry | Monitoring data can be late or incomplete |
-| Supply-chain compromise | Bundled libraries, version inventory, SBOM, manifest, strict-offline edition | Reference build is checksum-verifiable but not signed by a private release key |
+| User data sent to a third party | All processing in the browser; no upload endpoint; no third-party code; CSP limits scripts and connections to the same site (tested) | Browser extensions, a compromised computer or host, or modified copies of the app |
+| User data left on a shared computer | Nothing persisted unless *Local recovery* is switched on; switching it off deletes the copy; copies left by 2026.11.0 are announced at start-up | Downloaded project files contain row values and must be handled as data (see `PRIVACY.md`) |
+| Compromised third-party library host | Libraries bundled in `vendor/`; no CDN | A malicious change committed to `vendor/` itself; versions are listed in `SBOM.cdx.json` |
+| Malicious or oversized CSV | File, row and column limits; duplicate-header rejection; bounded workloads | Large files within limits can still use a lot of memory |
+| Malformed or oversized JSON import | File size, depth, node, array, type and schema checks; checksum on approved packages | New kinds of semantic corruption may need model-specific checks |
+| HTML or script injection from file content | Escaping of user-controlled text (tested with a malicious CSV); CSP without inline scripts | Modified copies of the app could weaken the CSP |
+| Spreadsheet formula injection in exports | Dangerous exported cells are prefixed with an apostrophe | A user can remove the protection after download |
+| Clickjacking | `js/frame-guard.js` refuses to render inside a frame | GitHub Pages cannot send `frame-ancestors` / `X-Frame-Options`; a host that can should add them |
+| Edited approved package (e.g. changed approver or model) | Without trusted keys: none against deliberate edits — the checksum only detects accidental damage, and the app says so. With trusted keys: a valid signature is required, so edits and signature removal are rejected (tested) | Deployments without keys must protect packages by other means (access-controlled storage, document management) |
+| False identity in approval records | None in the app: names and roles are recorded as typed | Organisational identity and sign-off processes |
+| Unauthorised use of the full studio | None: prediction-only mode is a workflow restriction | The app has no authentication |
+| Model used outside its scope or after it is stale | Intended and prohibited uses, applicability warnings, review dates, monitoring and revalidation | People can ignore warnings |
 
 ## Trust boundaries
 
-The browser, operating system, hosting environment, installed extensions, and organizational identity system are outside the JavaScript application’s control. The app assumes its own static files and configured trusted keys have not been replaced by an attacker with deployment access.
+The browser, operating system, hosting service, installed extensions and any organisational identity
+system are outside the application's control. The application assumes its own files and any configured
+trusted keys have not been replaced by someone with write access to the hosting location.

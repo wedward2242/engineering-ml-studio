@@ -17,7 +17,7 @@ Project: https://github.com/plotly/plotly.js
 
 Papa Parse v5.5.4
 Licence: MIT
-Used from a fixed jsDelivr CDN URL in hybrid mode. It is not required for offline operation because the package includes CSV Lite.
+No longer used: Engineering ML Studio stopped loading it from a CDN in release 2026.11.1 and uses CSV Lite only. Listed for the record.
 Project: https://github.com/mholt/PapaParse
 
 CSV Lite local parser

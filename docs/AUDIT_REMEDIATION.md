@@ -1,0 +1,41 @@
+# Audit remediation (2026-11-29)
+
+Tracking record for the corrective work that followed the independent audit of release 2026.11.0
+(WORKPLAN §8, 2026-11-29). It maps each finding to its fix and to the evidence that the fix works.
+**No release until every material finding (MAJOR or above) is resolved and independently accepted (E).**
+
+Evidence classes: **R** independently reproduced · **S** verified by source inspection ·
+**M** reviewer-reported measurement not yet reproduced · **U** unresolved uncertainty.
+
+Status: **open** · **fixed** (fix and regression test merged or in an open PR) · **accepted** (passed the E review).
+
+## Findings
+
+| ID | Severity | Finding | Evidence class (audit) | Workstream | Status | Fix and test |
+|---|---|---|---|---|---|---|
+| A1 | MAJOR | Default site loaded Papa Parse and Plotly from jsDelivr without integrity checks, contrary to PRIVACY.md; default path untested | R | A | fixed | CDN code removed (`js/bootstrap.js`), CSP same-site only; `tests/trust.spec.js` A1 opens the default address and fails on any off-site request |
+| A2 | MAJOR | Recovery snapshot saved automatically, including per-row data; guide said nothing is stored | R | A | fixed | Opt-in (`js/recovery-core.js`), off deletes the copy, 2026.11.0 copies announced; `trust.spec.js` A2 |
+| A3 | MAJOR | PRIVACY, SECURITY, THREAT_MODEL and the security help page described editions, launchers and hybrid mode that do not exist | S | A | fixed | Rewritten for the single static build; help page regenerated from the Markdown |
+| A4 | MAJOR (new, found in A) | "The original CSV is not included" was misleading: project files and recovery copies hold every row's values for the selected inputs and target | S | A | fixed | Wording corrected in the app, PRIVACY.md, guide and reports; behaviour kept (result plots need it) |
+| A5 | MINOR → MAJOR for keyed deployments | Approved package accepted after its signature was removed, even with trusted keys configured; "SHA-256 verified" implied tamper protection | R | A | fixed | Signature mandatory when keys are configured; checksum labelled corruption detection; trust table in SECURITY.md; `trust.spec.js` A3 (stripped, unsigned, edited-after-signing rejected; edited-and-resealed accepted without keys, labelled honestly) |
+| A6 | MINOR | Worker script, its imports and `vendor/` files not cache-busted | R | A | fixed | `?v=` carried to worker, its imports and vendor files; `trust.spec.js` A1 |
+| A7 | MINOR | Stale `1.0.11` version in `security-core.js`, `recovery-core.js` and two help pages | S | A | fixed | Read from `js/build-config.js`; help pages carry `data-doc-version` |
+| A8 | — | Malicious CSV content (XSS) | S (sound) | A | fixed (test added) | `trust.spec.js` A4: HTML in headers, categories and file name is shown as text |
+| A9 | MINOR | SBOM and licence notices incomplete (CSV Lite licence, Plotly MIT text, Papa Parse) | S | A | fixed | SBOM v3 with hashes and purl; full Plotly MIT text in THIRD_PARTY_NOTICES.md |
+| A10 | MINOR | Recovery summary always reported 0 fitted models | R | A | fixed | `countArtifacts` in `js/recovery-core.js`; `trust.spec.js` A2 |
+| B1 | MAJOR | Polynomial model fails with tuning or cross-validation | R | B | open | |
+| B2 | MAJOR | Linear-model prediction intervals use the normal quantile instead of Student-t (polynomial and linear regression) | S (+M coverage) | B | open | |
+| B3 | MAJOR | Rank deficiency / aliased polynomial terms not detected (zero-width intervals) | M | B | open | |
+| B4 | MAJOR | Neural-network cross-validation early-stops on the held-out fold | S | B | open | |
+| B5 | MAJOR | Gaussian-process default intervals badly under-cover (reported 1–15% for nominal 95%) | S (defaults) + M (coverage) | B | open | |
+| B6 | — | Quantile, elastic-net and Huber correctness (audit coverage gap) | U | B | open | |
+| C1 | MAJOR | CHF lesson calls a random-split score "a strong fit" that "generalises"; laboratory-held-out R² is much lower | R | C | open | |
+| C2 | MAJOR | CHF "out-of-domain" files are contained in the full file and partly in the training sample, and are inside its ranges | R | C | open | |
+| D1 | MINOR | Home and upload area said 50,000 rows; decision is 25,000 | S | D | fixed (in A) | `index.html`, `js/i18n.js` |
+| D2 | MINOR | Help pages cite five guides that do not exist; troubleshooting advises a launcher | S | D | partly fixed (in A) | User guide, approval and validation pages fixed; model options page remains |
+| D3 | MINOR | Model options page: 12 dead anchors, no polynomial entry, "v1.0.11" | S | D | open | |
+| D4 | MINOR | Contributor documents (WORKPLAN §2, ROADMAP, CONTRIBUTING, PROJECT_STATUS) present stale status as current | S | D | open | |
+| D5 | MINOR | Pages deploys untested commits; CI on Node 18 (end of life) | S | D | open | |
+| D6 | MINOR | Missing tests: save-and-reopen round trip, older saved-file compatibility | S | D | open | |
+| D7 | MINOR | Pipe dataset docs claim a laminar–turbulent "kink" the data never reaches | S | D | open | |
+| D8 | OBSERVATION | Feature list counts unique values from a sample (e.g. "15 unique" for 60 sources) | U | D | open | |
