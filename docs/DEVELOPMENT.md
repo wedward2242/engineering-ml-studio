@@ -56,20 +56,24 @@ it is universally available and requires no installation.
 
 ## Releasing
 
-Engineering ML Studio uses calendar versioning, `YYYY.MM.PATCH` (decided 2026-11-28, WORKPLAN §8). The version is
-defined **once**, as `applicationVersion` in `js/build-config.js`; the app, saved files and reports read it from there.
+Engineering ML Studio uses calendar versioning, `YYYY.MM.PATCH` (decided 2026-11-28, WORKPLAN §8). At run time the
+version comes from one place, `applicationVersion` in `js/build-config.js`: the app, the worker, saved files and
+reports read it from there. Static files cannot read it, so the steps below also set it by hand in the places that
+state it; `tests/release.spec.js` fails if any of them disagree.
 
 To cut a release:
 
 1. Set `applicationVersion` (and `buildId`) in `js/build-config.js`.
 2. Set the same value in `package.json` and `package-lock.json` (`version`, and `packages[""].version`).
 3. Set every `?v=` in `index.html` to the same value (see "Asset versions" below).
-4. Update the version shown in the bundled help: the `data-doc-version` spans in `docs/html/*.html` and the
-   "Version" line at the top of `docs/html/user-guide.html`.
+4. Update the version in the bundled help: the `data-doc-version` spans in `docs/html/*.html`, the
+   "Version" line at the top of `docs/html/user-guide.html`, every `help.css?v=` in `docs/html/*.html`, and the
+   `?v=` on links between help pages (the app's own Help links take the version automatically).
 5. Update `SBOM.cdx.json` (metadata component version, timestamp, BOM `version`) and check it lists what ships.
 6. Add the release to `CHANGELOG.md`.
 7. Run both test suites. `tests/release.spec.js` fails if any of the places above disagree.
-8. Merge to `main`, then tag and publish: `git tag -a vYYYY.MM.PATCH -m "Engineering ML Studio YYYY.MM.PATCH"`,
+8. Merge to `main` and wait for the `tests` workflow to pass (GitHub Pages deploys only after it does), then
+   tag and publish: `git tag -a vYYYY.MM.PATCH -m "Engineering ML Studio YYYY.MM.PATCH"`,
    `git push origin vYYYY.MM.PATCH`, and create a GitHub release from the tag with the changelog entry.
 
 Saved-file schema versions (`MODEL_SCHEMA_VERSION`, `PROJECT_SCHEMA_VERSION` in `js/platform-core.js`) change only

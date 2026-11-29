@@ -17,6 +17,8 @@ Status: **open** · **fixed** (fix and regression test merged or in an open PR) 
 | 2026-11-29 | Workstream A, round 2 (targeted re-check) | same reviewer | **ACCEPT WITH LIMITATIONS**: findings resolved; translations recorded as limitation A12; the reviewer could not run Playwright (tool guard), so test results are the implementer's |
 | 2026-11-29 | Workstream B (PR #18) | independent reviewer | **ACCEPT WITH LIMITATIONS**: no CRITICAL or MAJOR; core results reproduced independently (GP NLL and predictive SD equal to scikit-learn to 1e-6; conformal coverage over 40 splits 0.962–0.968; quantile within 1.0001 of the LP optimum on 5 datasets; 2026.11.0 models load and predict). Seven MINOR findings fixed: quantile stopping rule (false non-convergence warning), ridge fallback with few validation rows and consistent "uncalibrated" labels, survey explanation corrected, stale tree card, old polynomial models flagged, GP search yields and can be cancelled. Disclosed: validation rows serve tuning and calibration |
 | 2026-11-29 | Workstream C (PR #19) | independent reviewer | **ACCEPT WITH LIMITATIONS**: data byte-reproducible, no overlap or near-duplicates (closest unseen row 3.6% away in log inputs), domain claims true against the full pool, CV correct without leakage. Six wording findings fixed: the unseen-laboratory error rests mainly on Kim 2000 (shown per laboratory, with each laboratory's outside share); laboratory folds also remove covered conditions; "CHF levels differ"; laboratory counts from the data; R² card qualified for real data; why the app's outside share is lower than the documented ≥85% |
+| 2026-11-29 | Final acceptance, part 1 (scientific and statistical) | independent reviewer | **ACCEPT WITH LIMITATIONS**: no CRITICAL or MAJOR; intervals vs NumPy/SciPy (1.1e-13), GP coverage 0.951 and noise estimation, conformal rank and coverage (400 repeats), quantile vs LP (1.000000), CHF independence and domain shares, random-vs-laboratory CV direction all reproduced. Three MINOR wording findings fixed (linear regression gives prediction, not confidence, intervals; guide qualifies the domain claim; old GP miscalibrated in both directions) and the CHANGELOG states the conditions of coverage |
+| 2026-11-29 | Final acceptance, part 2 (privacy, security, trust, docs, release) | independent reviewer | **REJECT** on two MAJOR findings (E1 fork-PR deploy path introduced by D5; E2 recovery consent wording) plus two MINOR; links 0 broken, SBOM hashes match, trust model reproduced with real ECDSA keys. Fixed; targeted re-check requested |
 
 ## Findings
 
@@ -57,6 +59,10 @@ Status: **open** · **fixed** (fix and regression test merged or in an open PR) 
 | D7 | MINOR | Pipe dataset docs claim a laminar–turbulent "kink" the data never reaches | S | D | fixed | examples/README.md and EXPLORE_MODE.md corrected (every row turbulent, Re ≈ 7,700–1.8 million) |
 | D8 | OBSERVATION → MINOR | Feature list counts unique values from a sample (e.g. "15 unique" for 60 sources) | R | D | fixed | Root cause: profiling read only the first 5,000 rows (unique and missing counts, even inferred types). Now every row is profiled (0.6 s for 23,000 rows); chf_full shows 57 laboratories |
 
+| E1 | MAJOR (final review, new) | The test-gated Pages workflow (D5) matched `workflow_run` by branch name only, so a fork pull request from a branch named `main` with passing tests could have deployed the fork's commit | S | D | fixed | Job condition also requires the run to be a push to `main` in this repository |
+| E2 | MAJOR (final review) | Recovery consent text (dialog, privacy dialog, summary, earlier-version notice) said only "some models contain training rows"; every snapshot holds all rows' input and target values | R (fixture: 120/120 rows) | D | fixed | Wording now matches PRIVACY.md and the Save-project note, and lists when the copy is saved |
+| E3 | MINOR (final review) | Model files of calibrated models hold sorted validation-error sizes, not listed in the privacy table | S | D | fixed | PRIVACY.md, guide §8 and the security help page updated |
+| E4 | MINOR (final review) | Release checklist omitted help.css?v= and help-page links; "defined once" overstated | S | D | fixed | docs/DEVELOPMENT.md "Releasing" corrected |
 | D9 | MINOR (coverage gap) | Narrow screens untested | R | D | fixed | Supported platforms stated (desktop/laptop; phones best effort); Learn page scrolled sideways at 390 px (fixed); `tests/narrow.spec.js` checks every mode at 390 and 768 px |
 
 ## Evidence: prediction-interval coverage survey (B11)
@@ -78,7 +84,7 @@ Test-set coverage of nominal 95% intervals through the real Project-mode pipelin
 | gradient boosting | split-conformal | 0.88 | 0.94 | 0.91 | 0.94 | 0.94 | **0.81–0.85** |
 | kNN | split-conformal | 0.94 | 0.92 | 0.94 | 0.94 | 0.94 | **0.84–0.93** |
 | quantile | fitted quantiles (exact) | 0.95 | 0.95 | 0.96 | 0.94 | 0.94 | 0.96–0.98 |
-| GP | native, marginal likelihood | 0.95 | 0.95 | 0.94 | 0.94 | 0.94 | **0.01–0.18** |
+| GP | native, marginal likelihood | 0.95 | 0.95 | 0.94 | 0.94 | 0.94 | **0.01–0.18** (pipe, steel, cooling) and **1.00** (orifice): wrong in both directions |
 | ANN | split-conformal | 0.94 | 0.94 | 0.95 | 0.93 | 0.94 | **0.99–1.00** (too wide) |
 
 The lowest cells (boosting 0.88 and tree 0.90 on pipe) lie about 2–3 standard deviations below 0.95.

@@ -610,7 +610,7 @@
     els.restoreRecoveryBtn.disabled=!meta;els.discardRecoveryBtn.disabled=!meta;
     const on=global.LRSRecovery.enabled();
     if(els.recoveryEnabled)els.recoveryEnabled.checked=on;
-    els.recoverySummary.innerHTML=meta?`<strong>Recovery snapshot available</strong><span>Saved ${escapeHtml(formatCreated(meta.savedAt))} · ${formatNumber(meta.artifactCount)} fitted model(s), which may contain training rows</span>`:(on?'<strong>No recovery snapshot yet.</strong><span>One is saved after each successful training run, approval, monitoring check or project restoration.</span>':'<strong>Local recovery is off.</strong><span>Nothing from your project is kept in this browser.</span>');
+    els.recoverySummary.innerHTML=meta?`<strong>Recovery snapshot available</strong><span>Saved ${escapeHtml(formatCreated(meta.savedAt))} · ${formatNumber(meta.artifactCount)} fitted model(s) and every row's input and target values</span>`:(on?'<strong>No recovery snapshot yet.</strong><span>One is saved after each successful training run, approval, monitoring check or project restoration.</span>':'<strong>Local recovery is off.</strong><span>Nothing from your project is kept in this browser.</span>');
   }
 
   function restoreProjectState(projectInput, sourceLabel){
@@ -635,7 +635,7 @@
     if(!global.LRSRecovery||global.LRSRecovery.enabled()||!global.LRSRecovery.metadata()||!home)return;
     const div=document.createElement('div');div.className='alert warning';div.id='earlierRecoveryNotice';
     const text=document.createElement('span');
-    text.textContent='This browser holds a recovery copy of a project, saved automatically by an earlier version of this app. It may contain training rows. ';
+    text.textContent='This browser holds a recovery copy of a project, saved automatically by an earlier version of this app. It contains the rows of the data you trained on (inputs and target). ';
     const open=document.createElement('button');open.type='button';open.className='text-button';open.textContent='Restore or delete it';
     open.addEventListener('click',()=>{div.remove();if(els.recoveryDialog)els.recoveryDialog.showModal();});
     div.setAttribute('role','status');

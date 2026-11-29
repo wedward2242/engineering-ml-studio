@@ -1334,7 +1334,7 @@ jupyter lab notebooks/pipe_pressure_drop.ipynb</code></pre>
     <h2>Privacy and network behaviour</h2>
     <p>CSV data, preprocessing, training, diagnostics and predictions run in this browser. The app has no analytics, cloud-storage or data-upload endpoint.</p>
     <p>Every library the app uses is bundled with it, so it makes no request to any other site. Once the page has loaded it keeps working offline.</p>
-    <p>Nothing is kept in this browser after you close the page unless you switch on <strong>Local recovery</strong> (footer), which saves your current project, including fitted models that can contain training rows.</p>
+    <p>Nothing is kept in this browser after you close the page unless you switch on <strong>Local recovery</strong> (footer), which saves your current project in this browser. That copy contains every row's values for the inputs and target you used, not only the fitted models.</p>
     <p>Downloaded projects, models and prediction files may contain sensitive derived information. Store and share them appropriately.</p>
     <form method="dialog"><button class="button primary">Close</button></form>
   </dialog>
@@ -1356,7 +1356,7 @@ jupyter lab notebooks/pipe_pressure_drop.ipynb</code></pre>
       <section id="recoveryPanel" class="subpanel compact-governance-panel">
         <h3>Local recovery</h3>
         <label class="toggle-inline"><input id="recoveryEnabled" type="checkbox"> Keep a recovery copy of my work in this browser</label>
-        <p class="fine-print">Off unless you switch it on. When on, the current project is saved in this browser's storage after each training run, so you can restore it after closing the page. It includes fitted models, and some (k-nearest neighbours, Gaussian process) contain training rows. Anyone using this browser profile can restore it, so leave it off on shared computers. Switching it off deletes the saved copy.</p>
+        <p class="fine-print">Off unless you switch it on. When on, the current project is saved in this browser's storage after each training run, approval, monitoring check or project restoration, so you can restore it after closing the page. It is not a copy of your CSV file, but it contains your data in another form: every training, validation and test row's values for the inputs and target you used (so the result plots can be redrawn), plus fitted models, results, and approval and monitoring records. Anyone using this browser profile can restore it, so leave it off on shared computers. Switching it off deletes the saved copy.</p>
         <div id="recoverySummary" class="recovery-summary">Local recovery is off.</div>
         <div class="action-row wrap"><button id="restoreRecoveryBtn" class="button secondary" type="button" disabled>Restore snapshot</button><button id="discardRecoveryBtn" class="button secondary" type="button" disabled>Discard snapshot</button></div>
       </section>

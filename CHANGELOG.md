@@ -26,15 +26,17 @@ Not yet released: a release follows only after independent acceptance (`docs/AUD
 ### Statistical correctness
 Each change is checked against a trusted reference (NumPy/SciPy, scikit-learn) and has a regression test
 (`tests/statistics.spec.js`).
-- **Prediction intervals now cover what they claim.** Linear and polynomial models use Student-t quantiles
+- **Prediction intervals now cover what they claim**, on average over new rows that resemble the data the model was
+  checked on (see the user guide, Appendix A, "How prediction intervals are calculated", for the conditions and
+  limits, e.g. Gaussian-process intervals with fewer than about 100 training rows). Linear and polynomial models use Student-t quantiles
   with the correct degrees of freedom (the normal quantile covered about 88% at 4 degrees of freedom).
   Ridge, elastic net, Huber, decision tree, random forest, gradient boosting, k-nearest neighbours and the
   neural network now calibrate their intervals on the validation rows (split-conformal); before, a single
   tree covered 67–79% for a nominal 95%, gradient boosting 81–85%, k-nearest neighbours 84–93%, and the
   neural network's intervals were too wide.
 - **Gaussian process:** the length scale, signal variance and noise are now estimated by maximum marginal
-  likelihood. Its 95% intervals covered 1–15% of test rows on the example datasets; now 93–96%, matching
-  scikit-learn.
+  likelihood. Its 95% intervals were miscalibrated in both directions — covering 1–18% of test rows on three example
+  datasets and 100% on a fourth — and now cover 93–96%, matching scikit-learn.
 - **Linear quantile regression** is now fitted exactly; its tail quantiles had stopped far from the optimum.
 - **Polynomial response surface:** tuning and cross-validation work; terms that duplicate others on the
   training rows are detected and dropped (they gave zero-width intervals).
