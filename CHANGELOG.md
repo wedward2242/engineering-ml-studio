@@ -4,9 +4,10 @@ Engineering ML Studio uses calendar versioning, `YYYY.MM.PATCH`: a release is na
 and fixes within the same month increase the last number. Saved-file schema versions are independent of the
 release version, so files from earlier releases keep opening. Release process: `docs/DEVELOPMENT.md` → "Releasing".
 
-## Unreleased — corrections from the 2026-11-29 independent audit
+## 2026.11.1 — corrections from the 2026-11-29 independent audit
 
-Not yet released: a release follows only after independent acceptance (`docs/AUDIT_REMEDIATION.md`).
+Released 2026-11-29, after the corrections passed an independent final acceptance review (both parts: accepted with
+limitations). Finding-by-finding record, evidence and remaining limitations: `docs/AUDIT_REMEDIATION.md`.
 
 ### Privacy, security and trust
 - The app now loads only its bundled libraries; it makes no request to any other site, and its Content

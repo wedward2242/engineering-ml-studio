@@ -1,6 +1,6 @@
 {
   "name": "engineering-ml-studio",
-  "version": "2026.11.0",
+  "version": "2026.11.1",
   "private": true,
   "license": "Apache-2.0",
   "description": "Development and test tooling for Engineering ML Studio. The browser application itself has NO runtime npm dependencies; everything here is for local development and automated testing only.",

@@ -30,7 +30,7 @@ Read [`PRODUCT_VISION.md`](PRODUCT_VISION.md) and [`../ROADMAP.md`](../ROADMAP.m
 ## 2. Where it is today (honest status)
 
 *Rewritten 2026-11-29, after the independent audit of release 2026.11.0 and its remediation
-([`docs/AUDIT_REMEDIATION.md`](AUDIT_REMEDIATION.md)). Release 2026.11.1 waits for independent acceptance.*
+([`docs/AUDIT_REMEDIATION.md`](AUDIT_REMEDIATION.md)). Released as 2026.11.1 after independent acceptance.*
 
 Live at <https://weiwangstfc.github.io/engineering-ml-studio/>, deployed from `main` by
 `.github/workflows/pages.yml` once the tests pass. Apache-2.0. 209 Playwright tests in 12 files and
