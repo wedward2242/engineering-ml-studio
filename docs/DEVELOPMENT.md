@@ -83,7 +83,7 @@ when the file format changes, never just because of a release.
 
 Browsers keep CSS and JavaScript in their cache and may reuse an old copy without asking the
 server. Every stylesheet and script in `index.html` therefore carries a version query
-(`?v=2026.11.0`, the release version), and `js/bootstrap.js` passes its own `?v=` on to every first-party script it loads.
+(`?v=` followed by the release version, e.g. `?v=2026.11.1`), and `js/bootstrap.js` passes its own `?v=` on to every first-party script it loads.
 **Whenever you change any file under `css/` or `js/`, bump every `?v=` in `index.html` to the same
 new value.** Without the bump, returning users can run a mix of old and new code — for example an
 old `bootstrap.js` that never loads a newly added module. A smoke test fails if any first-party

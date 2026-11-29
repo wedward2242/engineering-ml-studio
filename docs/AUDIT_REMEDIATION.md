@@ -3,6 +3,7 @@
 Tracking record for the corrective work that followed the independent audit of release 2026.11.0
 (WORKPLAN §8, 2026-11-29). It maps each finding to its fix and to the evidence that the fix works.
 **No release until every material finding (MAJOR or above) is resolved and independently accepted (E).**
+**Released as 2026.11.1 on 2026-11-29**, after the final acceptance review.
 
 Evidence classes: **R** independently reproduced · **S** verified by source inspection ·
 **M** reviewer-reported measurement not yet reproduced · **U** unresolved uncertainty.

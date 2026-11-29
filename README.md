@@ -4,7 +4,7 @@
 engineering examples, then apply them to your own data — with nothing to install, and without your data
 ever leaving your computer.
 
-**Try it: <https://weiwangstfc.github.io/engineering-ml-studio/>** · Version **2026.11.0** ·
+**Try it: <https://weiwangstfc.github.io/engineering-ml-studio/>** · Version **2026.11.1** ·
 [What's new](CHANGELOG.md)
 
 ## What you can do
