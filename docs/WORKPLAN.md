@@ -333,12 +333,20 @@ A single engineer, roughly one quarter. Adjust once A1 reveals the real pace.
 
 ### Still open
 
-4. **Joint-distance applicability check (proposal, 2026-11-29).** Project mode's applicability check tests each
-   input against its training range. It cannot see new *combinations* of conditions: the CHF unseen-laboratory
-   rows pass it while errors are larger (very much so for Kim 2000). A nearest-neighbour distance check (as in Explore lesson 6) would
-   catch them, but needs reference training rows inside saved models and approved packages, i.e. more of the
-   user's data in shared files. Decision needed: accept that privacy cost (perhaps opt-in), use a privacy-preserving
-   summary (e.g. a coarse density grid), or keep the documented limitation.
+4. **Joint-distance applicability check — evaluated 2026-11-29; privacy-preserving version rejected.** Project
+   mode's applicability check tests each input against its training range, so it cannot see new *combinations* of
+   conditions (the CHF unseen-laboratory rows pass it). Asked to proceed with a privacy-preserving option, we tested
+   summaries that store no training rows, on the CHF sample (1,750 training rows; rows flagged for Kim 2000 /
+   Lee 1966 / Peterlongo 1966, and false alarms on random test rows):
+   - exact nearest-neighbour distance (stores training rows): 94% / 87% / 48%, false alarms 4% — the reference;
+   - k-means centroids with at least 10 rows per group: 49–63% / 2–34% / 0–6%;
+   - the same with per-group scaling: 25–27% / 44–67% / 3–18%;
+   - Gaussian mixtures (means and covariances of groups of about 20 rows): 2–81% / 30–76% / 5–41%, swinging with
+     input scaling and calibration; on the 500-row examples components fell below 10 rows.
+   None is reliable, and a check that often misses gives false reassurance, so none was shipped; the documented
+   limitation stays (user guide, validation guide, applicability summary). **Remaining decision:** the only reliable
+   method needs a sample of training rows inside saved models and approved packages — a change to the privacy model
+   (perhaps opt-in, with a clear notice), or keep the limitation.
 
 3. **Sequencing** — accept ~14 weeks, or defer B3 and D4 to land at 13? See the note under §7.
 

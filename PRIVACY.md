@@ -22,7 +22,7 @@ Opening the page is an ordinary web request. The host (GitHub Pages for the publ
 the usual request information, such as your IP address and browser type, as for any website. It never
 receives your data files, which are read locally.
 
-Links open other sites only when you click them: the Python notebooks (Google Colab, GitHub) and *Report issue / Feedback* in the footer (the original engine developer's contact page).
+Links open other sites only when you click them: the Python notebooks (Google Colab, GitHub) and *Report issue / Feedback* in the footer (this project's GitHub issues).
 
 ## What is stored in your browser
 
