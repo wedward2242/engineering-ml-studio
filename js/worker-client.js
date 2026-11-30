@@ -1,6 +1,10 @@
 (function (global) {
   'use strict';
 
+  // A failure of the worker machinery (unavailable, crashed, timed out, data not copyable), as opposed
+  // to an error raised by the work itself. Callers may fall back to the main thread for these only.
+  function infrastructureError(message) { const error = new Error(message); error.workerKind = 'infrastructure'; return error; }
+
   class WorkerClient {
     constructor(url) {
       this.url = url;
@@ -23,7 +27,7 @@
     _handleFailure(error) {
       this.failureReason = error && error.message ? error.message : String(error || 'Worker error');
       this.available = false;
-      for (const pending of this.pending.values()) { if (pending.timer) clearTimeout(pending.timer); pending.reject(new Error(this.failureReason)); }
+      for (const pending of this.pending.values()) { if (pending.timer) clearTimeout(pending.timer); pending.reject(infrastructureError(this.failureReason)); }
       this.pending.clear();
     }
 
@@ -36,20 +40,26 @@
       }
       this.pending.delete(message.requestId);
       if (pending.timer) clearTimeout(pending.timer);
-      if (message.type === 'ERROR') pending.reject(new Error(message.error || 'Worker operation failed.'));
+      if (message.type === 'ERROR') {
+        const error = new Error(message.error || 'Worker operation failed.');
+        error.workerKind = message.kind || 'job';
+        pending.reject(error);
+      }
       else pending.resolve(message.result);
     }
 
     request(type, payload, onProgress, timeoutMs) {
-      if (!this.worker || !this.available) return Promise.reject(new Error(this.failureReason || 'Worker unavailable.'));
+      if (!this.worker || !this.available) return Promise.reject(infrastructureError(this.failureReason || 'Worker unavailable.'));
       const requestId = `request-${Date.now().toString(36)}-${++this.sequence}`;
       const promise = new Promise((resolve, reject) => {
         const timer = setTimeout(() => {
           this.pending.delete(requestId);
-          reject(new Error(`Worker operation timed out: ${type}`));
+          this.cancel(requestId);
+          const error = infrastructureError(`Worker operation timed out: ${type}`); error.workerTimeout = true; reject(error);
         }, Number(timeoutMs) || 15000);
         this.pending.set(requestId, { resolve, reject, onProgress, timer });
-        this.worker.postMessage({ type, requestId, payload: payload || {} });
+        try { this.worker.postMessage({ type, requestId, payload: payload || {} }); }
+        catch (error) { clearTimeout(timer); this.pending.delete(requestId); reject(infrastructureError(error.message)); }   // e.g. DataCloneError
       });
       promise.requestId = requestId;
       promise.cancel = () => this.cancel(requestId);

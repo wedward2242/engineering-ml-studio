@@ -9,6 +9,8 @@ window.LRS_BUILD_CONFIG = Object.freeze({
   // Every library is bundled; the app loads no code from other sites (WORKPLAN §8, 2026-11-29).
   networkPolicy:'local-only',
   forcePredictionOnly:false,
+  // D3b: run training in a background worker (falls back to the main thread if unavailable).
+  trainingInWorker:true,
   forceLocalOnly:true,
   trustedSigningKeys:Object.freeze({})
 });

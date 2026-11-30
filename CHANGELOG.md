@@ -4,6 +4,18 @@ Engineering ML Studio uses calendar versioning, `YYYY.MM.PATCH`: a release is na
 and fixes within the same month increase the last number. Saved-file schema versions are independent of the
 release version, so files from earlier releases keep opening. Release process: `docs/DEVELOPMENT.md` → "Releasing".
 
+## Unreleased
+
+### Training in the background (WORKPLAN D3b)
+- Training now runs in a background worker: the page stays usable while a model trains, progress is shown, and
+  *Cancel* stops any model within about a second. In our measurements (10,000 rows, a fast desktop, one run per
+  model) no model left the page unresponsive for more than about 2 seconds — the time to draw the results —
+  where before linear regression froze it for 3.5 s and k-nearest neighbours for over 7 s; slower computers take
+  longer. Results are bit-identical to before (tests/training-gate.spec.js). If the worker cannot be used the app
+  trains on the page, as before, and says so; you cannot load another file while training runs.
+- k-nearest neighbours predicts about five times faster (a 10,000-row Train click: 46 s → 9 s), with identical
+  results.
+
 ## 2026.11.1 — corrections from the 2026-11-29 independent audit
 
 Released 2026-11-29, after the corrections passed an independent final acceptance review (both parts: accepted with
