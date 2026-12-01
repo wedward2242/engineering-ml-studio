@@ -28,6 +28,24 @@ It fits when you want to predict **one number** — a pressure drop, a strength,
 It is not designed for predicting categories, forecasting over time, images or signals, or whole fields;
 the in-app *Learn → Beyond this tool* page suggests what to use instead.
 
+## How it relates to other free tools
+
+Free tools already offer much of what is here, separately. [Orange](https://orangedatamining.com/),
+[KNIME](https://www.knime.com/), [JASP](https://jasp-stats.org/) and
+[Weka](https://waikato.github.io/weka-wiki/) are established desktop applications for machine learning
+without code, with model comparison and cross-validation (Orange can hold out whole groups). Some tools
+also train in the browser without uploading data, such as the
+[SINO GENOMICS regression tool](https://sinogenomics.com/tools/tool_ml_regress.html) (linear, ridge and
+random-forest regression) and [JAXSR](https://kitchingroup.cheme.cmu.edu/jaxsr/app/) (symbolic
+regression, with a Python export).
+
+Engineering ML Studio claims none of these features as new. What it brings together is aimed at engineers
+learning to carry out a sound regression study: guided lessons on documented engineering data, models
+compared in physical units, prediction intervals with their coverage reported, validation that separates
+new rows from new experiments, and Python notebooks that repeat the lessons. The in-app
+*Learn → Beyond this tool* page says when another tool is the better choice. (Descriptions checked against
+each tool's own website on 1 December 2026.)
+
 ## Your data stays on your computer
 
 All calculations run in your browser. There is no server, no account, no analytics and no upload, and
