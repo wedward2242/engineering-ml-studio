@@ -204,6 +204,12 @@
 
 /* Rule-based interpretation cards */
 .explore-interpretation { display: grid; gap: .8rem; margin-top: .5rem; }
+/* "How far does this accuracy carry?" (CHF lesson, stage 4): its cells are sentences, so let them wrap
+   (the global th,td rule in app.css keeps cells on one line, which stretched this table to ~2,900 px).
+   The wrapper scrolls on screens too narrow even for the wrapped table. */
+.explore-table-wrap { overflow-x: auto; }
+.explore-generalisation-table th, .explore-generalisation-table td { white-space: normal; vertical-align: top; }
+.explore-generalisation-table td:nth-child(n+4) { white-space: nowrap; }
 .explore-insight {
   border: 1px solid var(--line); border-left: 4px solid var(--primary);
   border-radius: 10px; padding: .85rem 1rem; background: var(--surface);

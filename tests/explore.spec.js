@@ -585,6 +585,15 @@ test.describe('Engineering ML Studio — Phase 1 landing + problem-led Explore',
     await expect(page.locator('#learnBeyond')).toBeInViewport();
     await expect(page.locator('#view-learn')).toContainText('Classification');
     await expect(page.locator('#view-learn')).toContainText('Polynomial response surfaces are now included in Project mode');
+    // Other free tools are named, with where each runs (jamovi's browser version computes on its servers),
+    // and every link opens in a new tab without giving the other site access to this page.
+    const others = page.locator('#learnOtherTools + p + .table-wrap tbody tr');
+    await expect(others).toHaveCount(6);
+    await expect(others.filter({ hasText: 'jamovi' })).toContainText('servers');
+    for (const link of await others.locator('a').all()) {
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('rel', /noopener/);
+    }
   });
 
   test('L2. Learn links both notebooks and a template that loads in Project mode', async ({ page, request }) => {
@@ -686,6 +695,14 @@ test.describe('Engineering ML Studio — Phase 1 landing + problem-led Explore',
     await box.getByRole('button', { name: /Check how far it carries/ }).click();
     await expect(box.locator('table tbody tr')).toHaveCount(3, { timeout: 120000 });
     await expect(box).toContainText('Inside the ranges is not inside the domain');
+    // At a laptop width (1280 px viewport) the whole table, including the median-error column, fits in
+    // its panel: the global th,td{white-space:nowrap} once stretched it to about 2,860 px.
+    const fit = await box.evaluate(b => {
+      const t = b.querySelector('table'), th = Array.from(t.querySelectorAll('thead th')).find(h => /Median relative error/.test(h.textContent));
+      return { table: t.getBoundingClientRect().width, box: b.getBoundingClientRect().width, medianRight: th.getBoundingClientRect().right, viewport: window.innerWidth };
+    });
+    expect(fit.table, JSON.stringify(fit)).toBeLessThanOrEqual(fit.box + 1);
+    expect(fit.medianRight, JSON.stringify(fit)).toBeLessThanOrEqual(fit.viewport);
     // Columns: what it measures, what it does not, median relative error, RMSE, R².
     const cell = async (i, j) => (await box.locator('table tbody tr').nth(i).locator('td').nth(j).innerText()).trim();
     const rel = [await cell(0, 2), await cell(1, 2), await cell(2, 2)].map(parseFloat);
