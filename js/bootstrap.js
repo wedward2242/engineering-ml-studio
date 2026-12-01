@@ -80,6 +80,7 @@
       await loadScript('./js/recovery-core.js', 'LRSRecovery', 15000);
       await loadScript('./js/validation-core.js', 'LRSValidation', 15000);
       await loadScript('./js/approval-core.js', 'LRSApproval', 15000);
+      await loadScript('./js/csv-diagnostics.js', 'LRSCsvDiagnostics', 15000);
       await loadScript('./js/app.js', 'LocalRegressionApp', 15000);
       // Phase 1: mode/router layer + Explore controller (built on the modules above).
       await loadScript('./js/modes.js', 'EMSModes', 15000);

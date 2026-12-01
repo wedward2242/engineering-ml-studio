@@ -19,6 +19,7 @@
 
   var THOUSANDS = /^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$/;
   var COMMA_NUMBER = /^[+-]?\d+,\d+$/;
+  var EUROPEAN_NUMBER = /^[+-]?\d{1,3}(?:\.\d{3})+,\d+$/;
   var UNIT_VALUE = /^[+-]?\d+(?:[.,]\d+)?(?:[eE][+-]?\d+)?\s*([A-Za-zµ°%][A-Za-zµ°%/²³^0-9·.\-]*)$/;
   var DATE_VALUE = /^(\d{4}-\d{1,2}-\d{1,2}([ T]\d{1,2}:\d{2}(:\d{2})?)?|\d{1,2}[/.]\d{1,2}[/.]\d{2,4})$/;
 
@@ -65,7 +66,41 @@
     headers.forEach(function (h) {
       var p = profiles[h] || {};
       var values = present(rows, h);
+
+      // Units in headers are useful metadata, not a data-quality error.
+      var headerUnit = /\((?:mm|cm|km|m|kpa|pa|mpa|bar|psi|°c|c|kg|g|s|min|h|%|w|kw)\)/i.test(h);
+      if (headerUnit) {
+        findings.push({
+          severity: 'info',
+          column: h,
+          title: 'Units in column headers',
+          found: 'The column name includes a unit: ' + quote(h) + '.',
+          effect: 'The unit is retained as part of the column name; the numeric values remain unchanged.',
+          fix: 'No change is needed. Keep units in headers rather than adding them to individual data cells.'
+        });
+      }
+
       if (!values.length) return;
+      // European thousands and decimal separators: "1.234,5" is read as 1.2345.
+      var europeanValues = values.filter(function (v) {
+        return EUROPEAN_NUMBER.test(v);
+      });
+
+      if (europeanValues.length >= Math.max(2, Math.ceil(values.length * 0.1))) {
+        var europeanExamples = distinct(europeanValues, 3).map(function (v) {
+          return quote(v) + ' → read as ' + fmt(toNumber(v));
+        });
+
+        findings.push({
+          severity: 'critical',
+          column: h,
+          title: 'European thousands and decimal separators',
+          found: europeanValues.length + ' values such as ' + europeanExamples.join('; ') + '.',
+          effect: 'The thousands separator is read as a decimal point and the decimal comma is removed, producing incorrect values.',
+          fix: 'Export the CSV using a decimal point and remove thousands separators, for example 1.234,5 → 1234.5.'
+        });
+        return;
+      }
 
       // Decimal commas: "4,9" is read as 49, silently.
       var commaValues = values.filter(function (v) { return COMMA_NUMBER.test(v); });

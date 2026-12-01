@@ -19,12 +19,14 @@ const EXPECTED = {
   'decimal_comma.csv': ['critical', 'decimal comma', 'pressure_drop_kpa'],
   'semicolon_decimal_comma.csv': ['critical', 'decimal comma', 'length_m'],
   'units_in_cells.csv': ['critical', 'Units written inside the values', 'pressure_drop'],
+  'units_in_headers.csv': ['info', 'Units in column headers', 'length_m (m)'],
   'mostly_text_numbers.csv': ['critical', 'Mostly numbers, read as text', 'pressure_drop_kpa'],
   'no_header.csv': ['critical', 'first row looks like data', null],
   'mixed_text_in_numbers.csv': ['warning', 'Text in a numeric column', 'pressure_drop_kpa'],
   'missing_codes.csv': ['warning', 'missing” code', 'length_m'],
   'dates.csv': ['warning', 'Dates or times', 'test_date'],
-  'thousands_separators.csv': ['info', 'Thousands separators', 'reynolds_number']
+  'thousands_separators.csv': ['info', 'Thousands separators', 'reynolds_number'],
+  'european_thousands_decimal.csv': ['critical', 'European thousands and decimal separators', 'reynolds_number']
 };
 
 async function openProject(page) {

@@ -205,7 +205,20 @@
       global.LRSSecurity.validateCsvFile(file);
       const csvText = await file.text();
       const parsed = global.CSVEngine.parse(csvText, { header:true, skipEmptyLines:true });
-      if (parsed.errors && parsed.errors.length && !parsed.data.length) throw new Error(parsed.errors[0].message || 'CSV parsing failed.');
+
+      const diagnostics = global.LRSCsvDiagnostics.analyse(csvText, {
+        delimiter: parsed.meta.delimiter
+      });
+
+      const malformed = diagnostics.find(item =>
+        item.category === 'malformed-quoting'
+      );
+
+      if (malformed) throw new Error(malformed.message);
+
+      if (parsed.errors && parsed.errors.length && !parsed.data.length) {
+        throw new Error(parsed.errors[0].message || 'CSV parsing failed.');
+      }
       const rows = parsed.data.filter(row => row && Object.values(row).some(value => String(value ?? '').trim() !== ''));
       const headers = parsed.meta && parsed.meta.fields ? parsed.meta.fields : (rows[0] ? Object.keys(rows[0]) : []);
       const shapeCheck = global.LRSSecurity.validateCsvShape(rows, headers);
@@ -220,6 +233,9 @@
       renderDataset(); populateColumnControls(); renderDataQuality(); updateTargetTransformHint(); unlockPanel('step-features');
       if (state.pendingArtifact) { restoreArtifactSettings(state.pendingArtifact, true); state.pendingArtifact = null; }
       alertUser(`Loaded ${formatNumber(rows.length)} rows and ${formatNumber(headers.length)} columns locally.`, 'success');
+      diagnostics
+        .filter(item => item.severity === 'warning')
+        .forEach(item => alertUser(item.message, 'warning'));
     } catch (error) { alertUser(error.message, 'error'); }
     finally { els.csvFile.value = ''; }
   }
