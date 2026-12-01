@@ -16,6 +16,12 @@ release version, so files from earlier releases keep opening. Release process: `
 - k-nearest neighbours predicts about five times faster (a 10,000-row Train click: 46 s → 9 s), with identical
   results.
 
+### Other free tools
+
+- Learn → *Beyond this tool* now names other free tools (Orange, KNIME, JASP, Weka, jamovi, JAXSR), where each
+  runs, and when it is the better choice; the README says how this tool relates to them and claims none of its
+  features as new.
+
 ## 2026.11.1 — corrections from the 2026-11-29 independent audit
 
 Released 2026-11-29, after the corrections passed an independent final acceptance review (both parts: accepted with

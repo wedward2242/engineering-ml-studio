@@ -585,6 +585,15 @@ test.describe('Engineering ML Studio — Phase 1 landing + problem-led Explore',
     await expect(page.locator('#learnBeyond')).toBeInViewport();
     await expect(page.locator('#view-learn')).toContainText('Classification');
     await expect(page.locator('#view-learn')).toContainText('Polynomial response surfaces are now included in Project mode');
+    // Other free tools are named, with where each runs (jamovi's browser version computes on its servers),
+    // and every link opens in a new tab without giving the other site access to this page.
+    const others = page.locator('#learnOtherTools + p + .table-wrap tbody tr');
+    await expect(others).toHaveCount(6);
+    await expect(others.filter({ hasText: 'jamovi' })).toContainText('servers');
+    for (const link of await others.locator('a').all()) {
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('rel', /noopener/);
+    }
   });
 
   test('L2. Learn links both notebooks and a template that loads in Project mode', async ({ page, request }) => {
