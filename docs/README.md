@@ -10,6 +10,7 @@
 | [`COURSE_MATERIALS.md`](COURSE_MATERIALS.md) | What belongs in this repository versus private course material. |
 | [`WORKER_TRAINING_PROPOSAL.md`](WORKER_TRAINING_PROPOSAL.md) | D3a measurements and the proposal for worker-based training (D3b). |
 | [`PRODUCT_VISION.md`](PRODUCT_VISION.md) | Who the platform is for and what it aims to be. |
+| [`RELATED_TOOLS.md`](RELATED_TOOLS.md) | Similar and relevant tools: how they compare, what to learn from them, evidence for each fact. |
 | [`PROJECT_MODE_STAGE_MAPPING.md`](PROJECT_MODE_STAGE_MAPPING.md) | How the six Project stages map onto the inherited panels. |
 | [`NEURAL_NETWORK_DEMO.md`](NEURAL_NETWORK_DEMO.md) | The neural network as an advanced option. |
 | [`html/`](html/) | The in-app help (user guide and four reference pages). |

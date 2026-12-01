@@ -45,7 +45,9 @@ engineering data, **Learn** the same workflow in Python notebooks, then apply it
 **Project** mode — throughout with models compared in physical units, prediction intervals with their
 coverage reported, and validation that separates new rows from new experiments. The in-app
 *Learn → Beyond this tool* page says when another tool is the better choice. (Descriptions checked against
-each tool's own website on 1 December 2026.)
+each tool's own website on 1 December 2026.) For contributors, [`docs/RELATED_TOOLS.md`](docs/RELATED_TOOLS.md)
+compares a wider set of tools, including machine-learning learning tools, and what this project can learn
+from them.
 
 ## Your data stays on your computer
 
