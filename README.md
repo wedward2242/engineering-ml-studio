@@ -40,9 +40,10 @@ random-forest regression) and [JAXSR](https://kitchingroup.cheme.cmu.edu/jaxsr/a
 regression, with a Python export).
 
 Engineering ML Studio claims none of these features as new. What it brings together is aimed at engineers
-learning to carry out a sound regression study: guided lessons on documented engineering data, models
-compared in physical units, prediction intervals with their coverage reported, validation that separates
-new rows from new experiments, and Python notebooks that repeat the lessons. The in-app
+learning to carry out a sound regression study, in three steps: **Explore** guided lessons on documented
+engineering data, **Learn** the same workflow in Python notebooks, then apply it to your own data in
+**Project** mode — throughout with models compared in physical units, prediction intervals with their
+coverage reported, and validation that separates new rows from new experiments. The in-app
 *Learn → Beyond this tool* page says when another tool is the better choice. (Descriptions checked against
 each tool's own website on 1 December 2026.)
 
