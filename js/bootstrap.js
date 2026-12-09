@@ -76,11 +76,11 @@
       await loadScript('./js/worker-client.js', 'LRSWorkerClient', 15000);
       await loadScript('./js/comparison-core.js', 'LRSComparison', 15000);
       await loadScript('./js/security-core.js', 'LRSSecurity', 15000);
+      await loadScript('./js/csv-diagnostics.js', 'LRSCsvDiagnostics', 15000);
       await loadScript('./js/governance-core.js', 'LRSGovernance', 15000);
       await loadScript('./js/recovery-core.js', 'LRSRecovery', 15000);
       await loadScript('./js/validation-core.js', 'LRSValidation', 15000);
       await loadScript('./js/approval-core.js', 'LRSApproval', 15000);
-      await loadScript('./js/csv-diagnostics.js', 'LRSCsvDiagnostics', 15000);
       // D3b: the compute part of a Train click, shared by the main thread and the training worker.
       await loadScript('./js/training-job.js', 'EMSTrainingJob', 15000);
       await loadScript('./js/app.js', 'LocalRegressionApp', 15000);
@@ -91,6 +91,7 @@
       await loadScript('./js/project-shell.js', 'EMSProjectShell', 15000);
       // Presentation-only explanations for the Project-mode settings.
       await loadScript('./js/project-guidance.js', 'EMSProjectGuidance', 15000);
+      await loadScript('./js/project-templates.js', 'EMSProjectTemplates', 15000);
       // Read-only file check after upload: explains layout problems (WORKPLAN C1).
       await loadScript('./js/file-check.js', 'EMSFileCheck', 15000);
     } catch (error) {

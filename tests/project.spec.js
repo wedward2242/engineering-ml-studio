@@ -458,7 +458,7 @@ test.describe('Project mode — guidance for new users (step 1)', () => {
   test('G1. each way to start explains what it is for and which file it takes', async ({ page }) => {
     await ready(page);
     await enterProjectMode(page);
-    const options = page.locator('#step-upload .start-option');
+    const options = page.locator('#step-upload .start-group:not([aria-labelledby="startTemplateHeading"]) .start-option');
     await expect(options).toHaveCount(4);
     for (const [control, fileType] of [['#projectFile', '.mlproject'], ['#modelFile', '.mlmodel'], ['#approvedPackageFile', '.mlpredict']]) {
       const option = page.locator('#step-upload .start-option', { has: page.locator(control) });
@@ -478,6 +478,41 @@ test.describe('Project mode — guidance for new users (step 1)', () => {
     const operatorBg = await page.locator('#approvedPackageLabel').evaluate(el => getComputedStyle(el).backgroundColor);
     expect(operatorBg).not.toBe(fullBg);
   });
+
+
+  test('C2. templates configure model and split without unlocking or training', async ({ page }) => {
+    await ready(page);
+    await enterProjectMode(page);
+
+    const cases = [
+      ['baseline', 'linear', 'random'],
+      ['nonlinear', 'forest', 'random'],
+      ['time', 'forest', 'time'],
+      ['source', 'linear', 'source']
+    ];
+
+    for (const [template, model, split] of cases) {
+      await page.locator(`[data-project-template="${template}"]`).click();
+
+      await expect(
+        page.locator(`#step-model input[name="modelType"][value="${model}"]`)
+      ).toBeChecked();
+
+      await expect(page.locator('#splitStrategy')).toHaveValue(split);
+
+      // A template must not bypass the normal workflow prerequisites.
+      await expect(page.locator('#step-features')).toHaveClass(/locked/);
+      await expect(page.locator('#step-model')).toHaveClass(/locked/);
+      await expect(page.locator('#step-split')).toHaveClass(/locked/);
+
+      // Applying a template must not upload data or train a model.
+      expect(await page.locator('#csvFile').evaluate(el => el.files.length)).toBe(0);
+      await expect(page.locator('#projectTemplateStatus')).not.toBeEmpty();
+    }
+
+    await expect(page.locator('#step-upload')).toBeVisible();
+  });
+
 
   test('G2. auto-detect refreshes the data-quality assistant', async ({ page }) => {
     await ready(page);

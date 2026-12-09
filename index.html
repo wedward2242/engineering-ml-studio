@@ -668,6 +668,26 @@ jupyter lab notebooks/pipe_pressure_drop.ipynb</code></pre>
         <!-- Other ways to start. Each option says what it is for and which file it takes,
              grouped by who needs it, so a new user is not faced with four unexplained buttons. -->
         <div class="start-options">
+          <section class="start-group training-only" aria-labelledby="startTemplateHeading">
+            <h3 id="startTemplateHeading">Start from a template</h3>
+            <div class="start-option">
+              <button class="button secondary" type="button" data-project-template="baseline">Baseline regression</button>
+              <p>A simple linear starting point for continuous engineering measurements. Uses a random split.</p>
+            </div>
+            <div class="start-option">
+              <button class="button secondary" type="button" data-project-template="nonlinear">Nonlinear process</button>
+              <p>A forest model starting point for processes where relationships may be nonlinear. Uses a random split.</p>
+            </div>
+            <div class="start-option">
+              <button class="button secondary" type="button" data-project-template="time">Chronological data split</button>
+              <p>Uses a chronological split to help assess performance on later observations. You will choose the time column.</p>
+            </div>
+            <div class="start-option">
+              <button class="button secondary" type="button" data-project-template="source">Multiple-source experiments</button>
+              <p>Uses a source-based split to assess generalisation across experimental sources. You will choose the source column.</p>
+            </div>
+            <p id="projectTemplateStatus" class="fine-print" role="status" aria-live="polite"></p>
+          </section>
           <section class="start-group training-only" aria-labelledby="startContinueHeading">
             <h3 id="startContinueHeading">Continue earlier work</h3>
             <div class="start-option">
